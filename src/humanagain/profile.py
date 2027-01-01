@@ -8,7 +8,7 @@ import yaml
 
 from humanagain.models import Severity
 
-RULES_DIR = Path(__file__).resolve().parents[2] / "rules"
+RULES_DIR = Path(__file__).resolve().parent / "rules"
 LICENSES = ("own", "public-domain", "permissive", "licensed")
 AGGRESSIONS = ("low", "medium", "high")
 _OPTIONAL_THRESHOLDS = {

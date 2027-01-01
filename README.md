@@ -5,7 +5,7 @@
 <p align="center">
   <img alt="python" src="https://img.shields.io/badge/python-3.12%2B-3776AB?logo=python&logoColor=white">
   <img alt="tests" src="https://img.shields.io/badge/tests-137%20passed-brightgreen">
-  <img alt="status" src="https://img.shields.io/badge/status-v0.1-blue">
+  <a href="https://pypi.org/project/humanagain/"><img alt="pypi" src="https://img.shields.io/pypi/v/humanagain"></a>
   <img alt="license" src="https://img.shields.io/badge/license-MIT-green">
 </p>
 
@@ -71,9 +71,22 @@
 
 ### 1. 설치
 
+저장소 데모와 개발 (데모 프로파일 포함):
+
 ```bash
+git clone https://github.com/jeonjw85/humanagain.git
+cd humanagain
 uv sync
 ```
+
+PyPI CLI 설치 (내 프로파일과 함께 사용):
+
+```bash
+uv tool install humanagain
+humanagain --help
+```
+
+PyPI 패키지에는 기본 언어 규칙이 포함되고, 데모 프로파일(`ko-demo`, `en-demo`)은 저장소에만 포함
 
 ### 2. 모델 연결
 
@@ -183,7 +196,7 @@ sources:
     years: [2016, 2021]
 ```
 
-`rules.yaml`은 `rules/ko/base.yaml` 또는 `rules/en/base.yaml` 위에 층을 쌓음
+`rules.yaml`은 내장 기본 규칙(`src/humanagain/rules/ko/base.yaml`, `src/humanagain/rules/en/base.yaml`) 위에 층을 쌓음
 
 - `banned`: severity(`hard` 또는 `soft`), hint, `max_count`가 있는 패턴 규칙
 - `fillers`, `hedges`, `connectors`, `endings`: 비율과 일관성 지표용 패턴 목록

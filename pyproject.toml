@@ -1,6 +1,6 @@
 [project]
 name = "humanagain"
-version = "0.1.0"
+version = "0.1.1"
 description = "Rewrite AI-sounding drafts in a human voice using style profiles built from pre-2022 writing"
 readme = "README.md"
 license = { file = "LICENSE" }

@@ -5,7 +5,7 @@
 <p align="center">
   <img alt="python" src="https://img.shields.io/badge/python-3.12%2B-3776AB?logo=python&logoColor=white">
   <img alt="tests" src="https://img.shields.io/badge/tests-137%20passed-brightgreen">
-  <img alt="status" src="https://img.shields.io/badge/status-v0.1-blue">
+  <a href="https://pypi.org/project/humanagain/"><img alt="pypi" src="https://img.shields.io/pypi/v/humanagain"></a>
   <img alt="license" src="https://img.shields.io/badge/license-MIT-green">
 </p>
 
@@ -52,11 +52,22 @@ Reproducible with the public demo profile `profiles/en-demo` (four public-domain
 
 ### 1. Install
 
+From the repository (includes demo profiles and development setup):
+
 ```bash
+git clone https://github.com/jeonjw85/humanagain.git
+cd humanagain
 uv sync
 ```
 
-The console script `humanagain` and `python -m humanagain` are equivalent.
+From PyPI (CLI with your own profiles):
+
+```bash
+uv tool install humanagain
+humanagain --help
+```
+
+The PyPI package bundles the built-in language rules. Demo profiles (`ko-demo`, `en-demo`) live in the repository. The console script `humanagain` and `python -m humanagain` are equivalent.
 
 ### 2. Connect a model
 
@@ -147,6 +158,8 @@ Optional profile key `faithfulness_judge: true` always enables the LLM faithfuln
 | `ko-business` | Korean | business | skeleton, add your own |
 | `en-note` | English | note | skeleton, add your own |
 | `ko-techblog` | Korean | explainer | local example, licensed, not in git |
+
+`rules.yaml` layers over the bundled language packs in `src/humanagain/rules/ko/base.yaml` and `src/humanagain/rules/en/base.yaml`.
 
 Corpus documents are split deterministically into `train` (85%) and `eval` (15%) by document id hash. Style statistics and exemplars use train only.
 
