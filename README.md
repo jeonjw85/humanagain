@@ -4,9 +4,12 @@
 
 <p align="center">
   <img alt="python" src="https://img.shields.io/badge/python-3.12%2B-3776AB?logo=python&logoColor=white">
-  <img alt="tests" src="https://img.shields.io/badge/tests-134%20passed-brightgreen">
+  <img alt="tests" src="https://img.shields.io/badge/tests-135%20passed-brightgreen">
   <img alt="status" src="https://img.shields.io/badge/status-v0.1-blue">
+  <img alt="license" src="https://img.shields.io/badge/license-MIT-green">
 </p>
+
+<p align="center"><a href="README.en.md">English</a></p>
 
 `humanagain`은 AI가 쓰거나 다듬은 초안을 선택한 프로파일(한국어 기술 블로그, 개인 에세이, 영문 매체 등)의 어휘, 리듬, 구조에 맞게 다시 쓰는 로컬 CLI 파이프라인
 
@@ -33,18 +36,20 @@
 
 ## 실제 결과
 
+저장소에 포함된 공개 데모 코퍼스(`profiles/ko-demo`, public-domain 고전 소설 5편)로 바로 재현 가능
+
 **입력**
 
-> 결론적으로, 캐시는 매우 강력한 도구이지만 잘못 사용하면 오히려 독이 될 수 있습니다. 우리는 흔히 "캐시를 붙이면 빨라진다"고 생각하지만, 이는 단순한 기술적 선택이 아니라 시스템 전체의 일관성과 복잡성을 함께 고려해야 하는 문제입니다. 예를 들어 Redis를 도입하면 응답 시간이 30%에서 100ms 수준으로 줄어들 수 있습니다. 또한, 캐시는 데이터가 변했을 때 언제 무효화할 것인지에 대한 명확한 전략이 필요합니다. 요약하면, 캐시를 도입하기 전에 먼저 병목이 어디인지 측정하고, TTL과 무효화 정책을 설계하는 것이 중요합니다.
+> 결론적으로, 오래된 책을 읽는 것은 매우 의미 있는 일입니다. 우리는 흔히 새로운 정보가 더 가치 있다고 생각하지만, 오래된 이야기 속에는 시대를 넘어 변하지 않는 인간의 모습이 담겨 있습니다. 1936년에 발표된 소설은 오늘날에도 여전히 많은 독자에게 감동을 줍니다. 또한, 고전을 읽으면 당시의 언어와 문화를 이해할 수 있습니다. 요약하면, 오래된 책을 읽는 것은 단순한 취미가 아니라 우리 자신을 돌아보는 시간입니다.
 
-**출력** (`profiles/ko-techblog`, `--candidates 2`)
+**출력** (`profiles/ko-demo`, `--candidates 2`)
 
-> 캐시는 강력한 도구이지만 잘못 사용하면 오히려 독이 될 수 있습니다. 우리는 흔히 "캐시를 붙이면 빨라진다"고 생각하지만, 이는 단순한 기술적 선택이 아니라 시스템 전체의 일관성과 복잡성을 함께 고려해야 하는 문제입니다. 예를 들어 Redis를 도입하면 응답 시간이 30%에서 100ms 수준으로 줄어들 수 있습니다. 또한, 캐시는 데이터가 변했을 때 언제 무효화할 것인지에 대한 명확한 전략이 필요합니다. 캐시를 도입하기 전에 먼저 병목이 어디인지 측정하고, TTL과 무효화 정책을 설계해야 합니다.
+> 오래된 책을 읽는 것은 의미 있는 일입니다. 우리는 흔히 새로운 정보가 더 가치 있다고 생각하지만, 오래된 이야기 속에는 시대를 넘어 변하지 않는 인간의 모습이 담겨 있습니다. 1936년에 발표된 소설은 오늘날에도 여전히 많은 독자에게 감동을 줍니다. 또한 고전을 읽으면 당시의 언어와 문화를 이해할 수 있습니다. 그렇기에 오래된 책을 읽는 것은 단순한 취미가 아니라 우리 자신을 돌아보는 시간입니다.
 
-- 블록 3/3 통과, 롤백 0
+- 블록 2/2 통과, 롤백 0, 1라운드
 - trim으로 `매우`, `결론적으로,` 제거
 - `요약하면` 삭제, `~하는 것이 중요합니다` 재작성
-- `Redis`, `30%`, `100ms`, 인용문, `TTL` 보존
+- `1936년` 보존, 예시 234개 검색 사용
 
 ## 기능
 
@@ -125,12 +130,11 @@ uv run humanagain ingest --profile profiles/ko-blog --source https://blog.exampl
 
 ```bash
 # style.json 생성 및 예시 인덱스 구축
-uv run python -m humanagain analyze --profile profiles/ko-techblog
+uv run humanagain analyze --profile profiles/ko-demo
 
 # 초안 재작성
-uv run python -m humanagain rewrite draft.md \
-  --profile profiles/ko-techblog \
-  --model <provider>/<model-id> \
+uv run humanagain rewrite draft.md \
+  --profile profiles/ko-demo \
   --candidates 2 \
   --out out.md \
   --report report.json
@@ -190,13 +194,14 @@ sources:
 
 | 프로파일 | 언어 | 레지스터 | 코퍼스 |
 |---|---|---|---|
+| `ko-demo` | 한국어 | 고전 소설 | public-domain 5편, 저장소 포함 |
 | `ko-blog` | 한국어 | 개인 에세이 | 스켈레톤, 직접 추가 |
 | `en-blog` | 영어 | 개인 에세이 | 스켈레톤, 직접 추가 |
 | `ko-note` | 한국어 | 메모(음슴체) | 스켈레톤, 직접 추가 |
 | `ko-book` | 한국어 | 도서 | 스켈레톤, 직접 추가 |
 | `ko-business` | 한국어 | 업무 | 스켈레톤, 직접 추가 |
 | `en-note` | 영어 | 메모 | 스켈레톤, 직접 추가 |
-| `ko-techblog` | 한국어 | 설명글 | 로컬 수집, licensed, git 미포함 |
+| `ko-techblog` | 한국어 | 설명글 | 로컬 수집 예시, licensed, git 미포함 |
 
 프로파일 `profile.yaml`의 선택 키 `faithfulness_judge: true`면 선택적 LLM 의미 보존 심판을 항상 활성화
 
@@ -242,12 +247,11 @@ sources:
 
 ```bash
 uv run humanagain prepare-evalset \
-  --profile profiles/ko-techblog --count 10 \
-  --model <provider>/<model-id> --out evalset.jsonl
+  --profile profiles/ko-demo --count 10 \
+  --out evalset.jsonl
 
 uv run humanagain eval \
-  --profile profiles/ko-techblog --evalset evalset.jsonl \
-  --model <provider>/<model-id>
+  --profile profiles/ko-demo --evalset evalset.jsonl
 ```
 
 `prepare-evalset`: 보류된 사람 문단을 LLM으로 흔한 AI 말투로 바꿔 평가셋 생성, `eval` 출력:
@@ -318,7 +322,8 @@ uv run python -m humanagain.learned_train \
 - 환경 변수 3개, `--model <provider>/<model-id>`, 또는 OpenCode 세션 안에서 현재 모델 자동 감지
 
 **코퍼스는 어떻게 넣나**
-- 로컬 폴더, 사이트맵, RSS/Atom 피드, 단일 URL을 `ingest` 명령으로 가져오기, 또는 `profiles/<name>/corpus/`에 직접 복사
+- 바로 테스트하려면 저장소에 포함된 `profiles/ko-demo` 사용 (`analyze` 후 `rewrite`)
+- 내 말투 프로파일은 로컬 폴더, 사이트맵, RSS/Atom 피드, 단일 URL을 `ingest` 명령으로 가져오기, 또는 `profiles/<name>/corpus/`에 직접 복사
 
 ## 이런 용도에는 쓰지 마세요
 

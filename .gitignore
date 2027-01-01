@@ -5,6 +5,8 @@ __pycache__/
 dist/
 profiles/*/corpus/*
 !profiles/*/corpus/.gitkeep
+!profiles/ko-demo/corpus/
+!profiles/ko-demo/corpus/**
 profiles/*/style.json
 profiles/*/exemplars.idx
 profiles/*/exemplars.meta.json

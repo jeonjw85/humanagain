@@ -40,6 +40,17 @@ def test_ko_note_profile_loads():
     assert any("습니다" in b.pattern for b in p.rules.banned)
 
 
+def test_ko_demo_profile_has_committed_public_domain_corpus():
+    from humanagain.corpus import load_corpus
+
+    p = load_profile(ROOT / "profiles" / "ko-demo")
+    assert p.name == "ko-demo" and p.language == "ko"
+    assert p.sources[0].license == "public-domain"
+    docs = load_corpus(p)
+    assert len(docs) == 5
+    assert all(d.license == "public-domain" and d.year <= 1940 for d in docs)
+
+
 def test_extra_profile_skeletons_load():
     book = load_profile(ROOT / "profiles" / "ko-book")
     assert book.name == "ko-book" and book.register == "book"
