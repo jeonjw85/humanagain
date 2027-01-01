@@ -1,6 +1,6 @@
 import os
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Callable, Mapping, Protocol, Sequence
 
 import httpx
@@ -30,12 +30,14 @@ class OpenAICompatibleProvider:
         client: httpx.Client | None = None,
         max_retries: int = 2,
         sleep: Callable[[float], None] = time.sleep,
+        model: str | None = None,
     ):
         self.base_url = base_url.rstrip("/")
         self.api_key = api_key
         self.client = client
         self.max_retries = max_retries
         self.sleep = sleep
+        self.model = model
 
     def _post(self, payload: dict, headers: dict) -> httpx.Response:
         url = f"{self.base_url}/chat/completions"
@@ -45,6 +47,8 @@ class OpenAICompatibleProvider:
             return client.post(url, json=payload, headers=headers)
 
     def complete(self, request: LLMRequest) -> list[str]:
+        if self.model:
+            request = replace(request, model=self.model)
         payload = {
             "model": request.model,
             "messages": request.messages,
@@ -108,10 +112,10 @@ def provider_from_env(env: Mapping[str, str] | None = None) -> LLMProvider:
         raise ProviderError(
             "HUMANAGAIN_LLM_BASE_URL, HUMANAGAIN_LLM_API_KEY, HUMANAGAIN_LLM_MODEL are required"
         )
-    primary: LLMProvider = OpenAICompatibleProvider(base, key)
+    primary: LLMProvider = OpenAICompatibleProvider(base, key, model=model)
     fbase = env.get("HUMANAGAIN_LLM_FALLBACK_BASE_URL")
     fkey = env.get("HUMANAGAIN_LLM_FALLBACK_API_KEY")
     fmodel = env.get("HUMANAGAIN_LLM_FALLBACK_MODEL")
     if fbase and fkey and fmodel:
-        return FallbackProvider([primary, OpenAICompatibleProvider(fbase, fkey)])
+        return FallbackProvider([primary, OpenAICompatibleProvider(fbase, fkey, model=fmodel)])
     return primary

@@ -80,4 +80,23 @@ def test_provider_from_env():
     env = {"HUMANAGAIN_LLM_BASE_URL": "http://x/v1", "HUMANAGAIN_LLM_API_KEY": "k", "HUMANAGAIN_LLM_MODEL": "m"}
     assert isinstance(provider_from_env(env), OpenAICompatibleProvider)
     env2 = dict(env, HUMANAGAIN_LLM_FALLBACK_BASE_URL="http://y/v1", HUMANAGAIN_LLM_FALLBACK_API_KEY="k2", HUMANAGAIN_LLM_FALLBACK_MODEL="m2")
-    assert isinstance(provider_from_env(env2), FallbackProvider)
+    fb = provider_from_env(env2)
+    assert isinstance(fb, FallbackProvider)
+    assert fb.providers[0].model == "m" and fb.providers[1].model == "m2"
+
+
+def test_fallback_provider_uses_its_own_model_name():
+    seen_models = []
+
+    def handler(request):
+        seen_models.append(json.loads(request.content)["model"])
+        return httpx.Response(200, json={"choices": [{"message": {"content": "ok"}}]})
+
+    fallback = OpenAICompatibleProvider(
+        "http://y/v1", "k2",
+        client=httpx.Client(transport=httpx.MockTransport(handler)),
+        sleep=lambda s: None,
+        model="fallback-model",
+    )
+    assert FallbackProvider([Boom(), fallback]).complete(REQ) == ["ok"]
+    assert seen_models == ["fallback-model"]
