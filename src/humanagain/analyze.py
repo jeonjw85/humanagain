@@ -6,9 +6,11 @@ from pathlib import Path
 from typing import Any, Sequence
 
 from humanagain.corpus import CorpusDoc, load_corpus
+from humanagain.embeddings import EmbeddingProvider, HashingEmbedding
 from humanagain.metrics import compute_metrics
 from humanagain.models import Paragraph
 from humanagain.profile import Profile, RulePack, StyleStats, load_profile
+from humanagain.retriever import build_exemplars, write_exemplars
 from humanagain.splitter import split_document
 
 
@@ -92,7 +94,7 @@ def compute_style(docs: Sequence[CorpusDoc], language: str, rules: RulePack) -> 
     return StyleStats.from_dict(data)
 
 
-def analyze_profile(profile_dir: Path) -> Profile:
+def analyze_profile(profile_dir: Path, embedder: EmbeddingProvider | None = None) -> Profile:
     root = Path(profile_dir)
     profile = load_profile(root)
     docs = load_corpus(profile)
@@ -102,4 +104,6 @@ def analyze_profile(profile_dir: Path) -> Profile:
         json.dumps(style.to_dict(), ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
+    embedder = embedder if embedder is not None else HashingEmbedding()
+    write_exemplars(root / "exemplars.idx", build_exemplars(docs, embedder))
     return load_profile(root)

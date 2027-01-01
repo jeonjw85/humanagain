@@ -4,6 +4,7 @@ from pathlib import Path
 
 from humanagain.analyze import analyze_profile
 from humanagain.corpus import CorpusError
+from humanagain.embeddings import embedder_from_env
 from humanagain.profile import ProfileError
 
 
@@ -33,7 +34,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     if args.command == "analyze":
         try:
-            profile = analyze_profile(Path(args.profile))
+            profile = analyze_profile(Path(args.profile), embedder_from_env())
         except (ProfileError, CorpusError) as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 1
