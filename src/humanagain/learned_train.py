@@ -87,6 +87,7 @@ def train_learned_critic(
     min_auc: float = MIN_AUC,
     seed: int = 0,
     hard_negatives: Sequence[str] = (),
+    max_positives: int = 200,
 ) -> LearnedModel:
     try:
         from sklearn.linear_model import LogisticRegression
@@ -95,7 +96,11 @@ def train_learned_critic(
         raise RuntimeError("scikit-learn이 필요합니다") from exc
 
     pairs = build_training_pairs(
-        profile, provider, model, hard_negatives=hard_negatives
+        profile,
+        provider,
+        model,
+        max_positives=max_positives,
+        hard_negatives=hard_negatives,
     )
     dims = embedder.embed(["dimension probe"])
     embedding_dim = len(dims[0]) if dims else 0
@@ -155,19 +160,27 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="humanagain-train-critic")
     parser.add_argument("--profile", required=True)
     parser.add_argument("--out", required=True)
-    parser.add_argument("--generator-model", required=True)
+    parser.add_argument("--model", default=None, help="OpenCode provider/model spec")
+    parser.add_argument("--generator-model", default=None)
     parser.add_argument("--min-auc", type=float, default=MIN_AUC)
+    parser.add_argument("--max-positives", type=int, default=200)
     args = parser.parse_args(argv)
     profile = load_profile(Path(args.profile))
-    provider = provider_from_env()
+    from humanagain.pipeline import resolve_provider_and_model
+
+    provider, model_name = resolve_provider_and_model(args.model)
+    generator = args.generator_model or model_name
+    if not generator:
+        parser.error("--generator-model is required when --model is not given")
     embedder = embedder_from_env()
     model = train_learned_critic(
         profile,
         provider,
-        args.generator_model,
+        generator,
         embedder,
         Path(args.out),
         min_auc=args.min_auc,
+        max_positives=args.max_positives,
     )
     print(f"auc={model.metadata.get('auc')} active={model.active}")
     return 0

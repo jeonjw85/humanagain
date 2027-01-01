@@ -53,6 +53,15 @@ def load_eval_set(path: Path) -> list[EvalSample]:
     return samples
 
 
+def write_eval_set(path: Path, samples: Sequence[EvalSample]) -> None:
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8") as fh:
+        for s in samples:
+            row = {"sample_id": s.sample_id, "human": s.human, "ai_draft": s.ai_draft}
+            fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+
 def evaluate_samples(
     samples: Sequence[EvalSample],
     pipeline: Pipeline,

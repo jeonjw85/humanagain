@@ -8,9 +8,14 @@ from humanagain.controller import RewriteConfig
 from humanagain.corpus import CorpusError
 from humanagain.critic.rule import RuleCritic
 from humanagain.embeddings import EmbeddingError, embedder_from_env
-from humanagain.evaluator import evaluate_samples, load_eval_set
+from humanagain.evaluator import (
+    evaluate_samples,
+    load_eval_set,
+    prepare_eval_set,
+    write_eval_set,
+)
 from humanagain.opencode_config import OpenCodeConfigError
-from humanagain.pipeline import build_pipeline_from_env
+from humanagain.pipeline import build_pipeline_from_env, resolve_provider_and_model
 from humanagain.profile import ProfileError, load_profile, resolve_profile
 from humanagain.providers import ProviderError
 from humanagain.report import report_to_dict
@@ -40,6 +45,12 @@ def build_parser() -> argparse.ArgumentParser:
     eval_cmd.add_argument("--candidates", type=int, default=1)
     eval_cmd.add_argument("--max-rounds", type=int, default=2)
     eval_cmd.add_argument("--model", default=None, help="OpenCode provider/model spec")
+
+    prep = sub.add_parser("prepare-evalset", help="Generate an eval set from profile eval-split documents")
+    prep.add_argument("--profile", required=True)
+    prep.add_argument("--out", required=True)
+    prep.add_argument("--count", type=int, default=10)
+    prep.add_argument("--model", default=None, help="OpenCode provider/model spec")
 
     return parser
 
@@ -97,6 +108,18 @@ def main(argv: list[str] | None = None) -> int:
             print(f"error: {exc}", file=sys.stderr)
             return 1
         print(json.dumps(metrics.to_dict(), ensure_ascii=False, indent=2))
+        return 0
+
+    if args.command == "prepare-evalset":
+        try:
+            profile = load_profile(resolve_profile(args.profile))
+            provider, model_name = resolve_provider_and_model(args.model)
+            samples = prepare_eval_set(profile, provider, model_name, count=args.count)
+            write_eval_set(Path(args.out), samples)
+        except (ProfileError, CorpusError, ProviderError, EmbeddingError, OpenCodeConfigError, OSError) as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+        print(f"wrote {args.out} ({len(samples)} samples)")
         return 0
 
     parser.print_help()

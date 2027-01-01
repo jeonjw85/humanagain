@@ -93,6 +93,17 @@ def test_build_training_pairs_labels_and_groups(tmp_path):
     assert {p.group for p in ais} == {h.group for h in humans} | {f"scratch:{i}" for i in range(3)} | {"hard:0"}
 
 
+def test_train_respects_max_positives(tmp_path):
+    profile = _corpus(tmp_path)
+    ai_text = "매우 좋은 글이다. 정말 좋은 글이다."
+    prov = FakeProvider(lambda req: [ai_text])
+    model = train_learned_critic(
+        profile, prov, model="m", embedder=HashingEmbedding(dim=16),
+        out_path=tmp_path / "critic" / "model.json", max_positives=2,
+    )
+    assert model.metadata["n_train"] + model.metadata["n_test"] == 6
+
+
 def test_learned_critic_embedding_mismatch_raises_embedding_error(tmp_path):
     write_profile(tmp_path)
     profile = load_profile(tmp_path)

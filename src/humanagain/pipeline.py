@@ -124,21 +124,23 @@ class Pipeline:
         )
 
 
+def resolve_provider_and_model(model: str | None = None) -> tuple[LLMProvider, str]:
+    if model:
+        resolved = resolve_opencode_model(model)
+        provider: LLMProvider = OpenAICompatibleProvider(
+            resolved.base_url, resolved.api_key, model=resolved.model
+        )
+        return provider, resolved.model
+    return provider_from_env(), os.environ.get("HUMANAGAIN_LLM_MODEL", "")
+
+
 def build_pipeline_from_env(
     profile: Profile,
     config: RewriteConfig,
     model: str | None = None,
 ) -> Pipeline:
     embedder = embedder_from_env()
-    if model:
-        resolved = resolve_opencode_model(model)
-        provider: LLMProvider = OpenAICompatibleProvider(
-            resolved.base_url, resolved.api_key, model=resolved.model
-        )
-        model_name = resolved.model
-    else:
-        provider = provider_from_env()
-        model_name = os.environ.get("HUMANAGAIN_LLM_MODEL", "")
+    provider, model_name = resolve_provider_and_model(model)
     learned = load_active_critic(profile, embedder)
     if learned is not None:
         config = replace(config, use_learned=True)

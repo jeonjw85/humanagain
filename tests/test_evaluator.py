@@ -77,3 +77,38 @@ def test_eval_cli(tmp_path, monkeypatch, capsys):
     assert rc == 0
     data = json.loads(capsys.readouterr().out)
     assert data["n"] == 1 and data["faithfulness_pass_rate"] == 1.0
+
+
+def test_write_eval_set_roundtrip(tmp_path):
+    from humanagain.evaluator import write_eval_set
+
+    samples = [EvalSample("s1", "h", "a")]
+    p = tmp_path / "out.jsonl"
+    write_eval_set(p, samples)
+    assert load_eval_set(p) == samples
+
+
+def test_prepare_evalset_cli(tmp_path, monkeypatch):
+    import json
+    import humanagain.cli as cli
+    from humanagain.evaluator import EvalSample
+
+    write_profile(tmp_path / "profile")
+    captured = {}
+
+    def fake_prepare(profile, provider, model, count=10):
+        captured["count"] = count
+        captured["model"] = model
+        return [EvalSample("s1", "h", "ai draft")]
+
+    monkeypatch.setattr(cli, "resolve_provider_and_model", lambda model: (FakeProvider([]), "m1"))
+    monkeypatch.setattr(cli, "prepare_eval_set", fake_prepare)
+    out = tmp_path / "evalset.jsonl"
+    rc = cli.main([
+        "prepare-evalset", "--profile", str(tmp_path / "profile"),
+        "--out", str(out), "--count", "3", "--model", "p/m",
+    ])
+    assert rc == 0
+    assert captured == {"count": 3, "model": "m1"}
+    rows = [json.loads(line) for line in out.read_text(encoding="utf-8").splitlines() if line.strip()]
+    assert rows == [{"sample_id": "s1", "human": "h", "ai_draft": "ai draft"}]
