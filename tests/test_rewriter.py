@@ -62,6 +62,13 @@ def test_trim_only_prompt_is_delete_only(tmp_path):
     assert "삭제만 허용" in sent.messages[0]["content"]
 
 
+def test_build_messages_includes_profile_endings(tmp_path):
+    write_profile(tmp_path, rules_yaml='endings: ["음", "함"]\n')
+    p = load_profile(tmp_path)
+    req = RewriteRequest(paragraph=split_paragraph("테스트 문장"), block_kind="paragraph", profile=p)
+    assert "endings: 음, 함" in build_rewrite_messages(req)[1]["content"]
+
+
 def test_rewrite_falls_back_to_sequential_calls_when_n_gt_1_unsupported(tmp_path):
     from humanagain.providers import ProviderError
 

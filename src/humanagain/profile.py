@@ -42,7 +42,7 @@ class BannedRule:
 @dataclass(frozen=True)
 class Thresholds:
     sentence_len_stdev_min: float | None = None
-    em_dash_max_count: int = 1
+    em_dash_max_count: int = 0
     ellipsis_max_count: int = 1
     filler_ratio_max: float | None = None
     hedge_ratio_max: float | None = None
@@ -51,6 +51,8 @@ class Thresholds:
     opener_diversity_min: float | None = None
     tricolon_max_count: int = 1
     ending_mix_min_each: int = 2
+    middle_dot_max_count: int = 0
+    short_sentence_run_max: int = 3
 
 
 @dataclass(frozen=True)

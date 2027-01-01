@@ -105,6 +105,19 @@ class RuleCritic:
             else:
                 checks.append((True, None))
 
+        if metrics.middle_dot_count > th.middle_dot_max_count:
+            checks.append((False, Finding(
+                type="middle_dot",
+                message=f"가운데 점(·)이 {metrics.middle_dot_count}회",
+                severity="soft",
+                hint="가운데 점 대신 쉼표나 접속 표현으로",
+                metric="middle_dot_count",
+                observed=float(metrics.middle_dot_count),
+                expected=(None, float(th.middle_dot_max_count)),
+            )))
+        else:
+            checks.append((True, None))
+
         if block_kind == "paragraph":
             if metrics.sentence_len_stdev < stdev_min:
                 checks.append((False, Finding(
@@ -168,6 +181,19 @@ class RuleCritic:
                     metric="tricolon_count",
                     observed=float(metrics.tricolon_count),
                     expected=(None, float(th.tricolon_max_count)),
+                )))
+            else:
+                checks.append((True, None))
+
+            if metrics.short_sentence_run > th.short_sentence_run_max:
+                checks.append((False, Finding(
+                    type="short_sentence_run",
+                    message=f"짧은 문장이 연달아 {metrics.short_sentence_run}개 이어집니다",
+                    severity="soft",
+                    hint="짧은 문장을 연달아 끊지 말고 자연스럽게 이어 쓰세요",
+                    metric="short_sentence_run",
+                    observed=float(metrics.short_sentence_run),
+                    expected=(None, float(th.short_sentence_run_max)),
                 )))
             else:
                 checks.append((True, None))

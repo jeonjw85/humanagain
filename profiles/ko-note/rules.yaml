@@ -1,0 +1,13 @@
+banned:
+  - pattern: "(습니다|합니다|입니다)"
+    hint: "음슴체(음/함/됨/임) 종결로"
+    severity: soft
+    max_count: 0
+  - pattern: "(해요|아요|어요)"
+    hint: "음슴체(음/함/됨/임) 종결로"
+    severity: soft
+    max_count: 0
+endings: ["음", "함", "됨", "임"]
+thresholds:
+  ellipsis_max_count: 2
+  filler_ratio_max: 0.015

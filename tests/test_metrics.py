@@ -39,3 +39,11 @@ def test_tricolon_and_similarity():
     assert similarity("가 나 다", "가 나 다") == 1.0
     assert similarity("", "") == 1.0
     assert similarity("가 나 다", "완전 다른 말") < 0.5
+
+
+def test_middle_dot_and_short_sentence_run_metrics():
+    rules = load_base_rules("ko")
+    m = compute_metrics(split_paragraph("사과·배·포도는 맛있다."), "ko", rules)
+    assert m.middle_dot_count == 2
+    m2 = compute_metrics(split_paragraph("좋다. 빠르다. 쉽다. 좋다. 이 문장은 길고 자연스럽게 이어진다."), "ko", rules)
+    assert m2.short_sentence_run == 4

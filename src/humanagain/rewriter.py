@@ -16,7 +16,8 @@ HARD_CONSTRAINTS: tuple[str, ...] = (
 SYSTEM_PROMPT = (
     "너는 한국어·영어 글의 문체를 다듬는 편집자다. 아래 제약을 반드시 지킨다.\n"
     + "\n".join(HARD_CONSTRAINTS)
-    + "\n대시(—, –)는 쓰지 마라. 대신 문장을 나누거나 쉼표·콜론을 사용하라."
+    + "\n대시(—, –)는 쓰지 마라. 대신 문장을 나누거나 쉼표나 콜론을 사용하라."
+    + "\n가운데 점은 쓰지 마라."
 )
 
 TRIM_SYSTEM_PROMPT = (
@@ -86,10 +87,15 @@ def _format_feedback(feedback: Sequence[str]) -> str:
 
 def build_rewrite_messages(req: RewriteRequest) -> list[dict[str, str]]:
     p = req.profile
-    profile_block = (
-        f"name: {p.name}\nlanguage: {p.language}\nregister: {p.register}\n"
-        f"block_kind: {req.block_kind}"
-    )
+    profile_lines = [
+        f"name: {p.name}",
+        f"language: {p.language}",
+        f"register: {p.register}",
+        f"block_kind: {req.block_kind}",
+    ]
+    if p.rules.endings:
+        profile_lines.append("endings: " + ", ".join(p.rules.endings))
+    profile_block = "\n".join(profile_lines)
     user = "\n\n".join([
         "[프로파일]\n" + profile_block,
         "[스타일 기준]\n" + _format_style(p),

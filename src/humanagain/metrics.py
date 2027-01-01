@@ -12,6 +12,7 @@ _ELLIPSIS_RE = re.compile(r"…|\.\.\.")
 _TRICOLON_RE = re.compile(
     r"[가-힣A-Za-z]+,\s*[가-힣A-Za-z]+,\s*(?:and\s+|그리고\s+)?[가-힣A-Za-z]+"
 )
+SHORT_SENTENCE_WORDS = 4
 
 
 @dataclass(frozen=True)
@@ -30,6 +31,8 @@ class ParagraphMetrics:
     bullet_symmetry_cv: float | None
     connector_counts: dict[str, int]
     ending_styles: dict[str, int]
+    middle_dot_count: int = 0
+    short_sentence_run: int = 0
 
 
 def count_matches(patterns: Sequence[str], text: str) -> int:
@@ -95,6 +98,16 @@ def compute_metrics(
                     ending_styles[ending] = ending_styles.get(ending, 0) + 1
                     break
 
+    middle_dot_count = text.count("·")
+    short_sentence_run = 0
+    current_run = 0
+    for n in lengths:
+        if n <= SHORT_SENTENCE_WORDS:
+            current_run += 1
+            short_sentence_run = max(short_sentence_run, current_run)
+        else:
+            current_run = 0
+
     return ParagraphMetrics(
         sentence_count=sentence_count,
         word_count=word_count,
@@ -110,4 +123,6 @@ def compute_metrics(
         bullet_symmetry_cv=bullet_symmetry_cv,
         connector_counts=connector_counts,
         ending_styles=ending_styles,
+        middle_dot_count=middle_dot_count,
+        short_sentence_run=short_sentence_run,
     )

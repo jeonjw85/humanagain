@@ -52,6 +52,16 @@ def test_em_dash_is_rejected_by_default(tmp_path):
     assert any(f.type == "em_dash" for f in r.findings)
 
 
+def test_middle_dot_and_short_sentence_run_findings(tmp_path):
+    c = _critic(tmp_path)
+    r = c.evaluate(split_paragraph("사과·배·포도는 맛있다. 그리고 문장은 조금 더 길어진다."))
+    assert any(f.type == "middle_dot" for f in r.findings)
+    r2 = c.evaluate(split_paragraph("좋다. 빠르다. 쉽다. 좋다. 이 문장은 길고 자연스럽게 이어진다."))
+    assert any(f.type == "short_sentence_run" for f in r2.findings)
+    r3 = c.evaluate(split_paragraph("좋다. 빠르다. 쉽다. 이 문장은 길고 자연스럽게 이어지며 다시 길어진다."))
+    assert not any(f.type == "short_sentence_run" for f in r3.findings)
+
+
 def test_ending_mix_and_specificity_info(tmp_path):
     c = _critic(tmp_path)
     text = "이것은 좋습니다. 저것은 좋아요. 그것도 좋아요. 모두 좋습니다."

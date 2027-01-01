@@ -25,6 +25,8 @@ thresholds:
   connector_repeat_max: 2
   bullet_symmetry_cv_max: 0.25
   tricolon_max_count: 1
+  middle_dot_max_count: 0
+  short_sentence_run_max: 3
 trim:
   - pattern: "\\bvery\\s+"
     replacement: ""

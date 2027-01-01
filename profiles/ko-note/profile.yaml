@@ -1,0 +1,9 @@
+name: ko-note
+language: ko
+register: note
+cutoff: 2021-12-31
+aggression: medium
+sources:
+  - path: "corpus/**/*"
+    license: own
+    years: [2010, 2021]

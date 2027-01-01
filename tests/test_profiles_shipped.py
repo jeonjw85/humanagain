@@ -31,3 +31,10 @@ def test_ko_techblog_profile_loads():
     assert p.cutoff == date(2021, 12, 31)
     assert p.rules.thresholds.em_dash_max_count == 0
     assert p.rules.thresholds.bullet_symmetry_cv_max == 0.08
+
+
+def test_ko_note_profile_loads():
+    p = load_profile(ROOT / "profiles" / "ko-note")
+    assert p.name == "ko-note" and p.language == "ko" and p.register == "note"
+    assert list(p.rules.endings) == ["음", "함", "됨", "임"]
+    assert any("습니다" in b.pattern for b in p.rules.banned)
