@@ -14,9 +14,10 @@ from humanagain.evaluator import (
     prepare_eval_set,
     write_eval_set,
 )
+from humanagain.ingest import ingest_source
 from humanagain.opencode_config import OpenCodeConfigError
 from humanagain.pipeline import build_pipeline_from_env, resolve_provider_and_model
-from humanagain.profile import ProfileError, load_profile, resolve_profile
+from humanagain.profile import LICENSES, ProfileError, load_profile, resolve_profile
 from humanagain.providers import ProviderError
 from humanagain.report import report_to_dict
 
@@ -51,6 +52,13 @@ def build_parser() -> argparse.ArgumentParser:
     prep.add_argument("--out", required=True)
     prep.add_argument("--count", type=int, default=10)
     prep.add_argument("--model", default=None, help="OpenCode provider/model spec")
+
+    ingest = sub.add_parser("ingest", help="Import local files, a sitemap, a feed or a URL into a profile corpus")
+    ingest.add_argument("--profile", required=True)
+    ingest.add_argument("--source", required=True, help="Local file/directory, sitemap URL, feed URL or page URL")
+    ingest.add_argument("--license", choices=LICENSES, default=None)
+    ingest.add_argument("--max-items", type=int, default=None)
+    ingest.add_argument("--overwrite", action="store_true")
 
     return parser
 
@@ -120,6 +128,27 @@ def main(argv: list[str] | None = None) -> int:
             print(f"error: {exc}", file=sys.stderr)
             return 1
         print(f"wrote {args.out} ({len(samples)} samples)")
+        return 0
+
+    if args.command == "ingest":
+        try:
+            profile = load_profile(resolve_profile(args.profile))
+            license_name = args.license or profile.sources[0].license
+            result = ingest_source(
+                profile,
+                args.source,
+                license=license_name,
+                max_items=args.max_items,
+                overwrite=args.overwrite,
+            )
+        except (ProfileError, CorpusError, OSError, ValueError) as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+        print(
+            f"written {result.written}, skipped_existing {result.skipped_existing}, "
+            f"skipped_cutoff {result.skipped_cutoff}, skipped_empty {result.skipped_empty}, "
+            f"errors {result.errors}"
+        )
         return 0
 
     parser.print_help()
