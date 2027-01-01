@@ -6,7 +6,9 @@ from pathlib import Path
 from humanagain.analyze import analyze_profile
 from humanagain.controller import RewriteConfig
 from humanagain.corpus import CorpusError
+from humanagain.critic.rule import RuleCritic
 from humanagain.embeddings import embedder_from_env
+from humanagain.evaluator import evaluate_samples, load_eval_set
 from humanagain.pipeline import build_pipeline_from_env
 from humanagain.profile import ProfileError, load_profile, resolve_profile
 from humanagain.providers import ProviderError
@@ -29,6 +31,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     analyze = sub.add_parser("analyze", help="Analyze a profile corpus")
     analyze.add_argument("--profile", required=True)
+
+    eval_cmd = sub.add_parser("eval", help="Run the evaluation harness")
+    eval_cmd.add_argument("--profile", required=True)
+    eval_cmd.add_argument("--evalset", required=True)
+    eval_cmd.add_argument("--candidates", type=int, default=1)
+    eval_cmd.add_argument("--max-rounds", type=int, default=2)
 
     return parser
 
@@ -73,6 +81,19 @@ def main(argv: list[str] | None = None) -> int:
             print(f"error: {exc}", file=sys.stderr)
             return 1
         print(f"wrote {profile.root / 'style.json'}")
+        return 0
+
+    if args.command == "eval":
+        try:
+            profile = load_profile(resolve_profile(args.profile))
+            samples = load_eval_set(Path(args.evalset))
+            config = RewriteConfig(candidates=args.candidates, max_rounds=args.max_rounds)
+            pipeline = build_pipeline_from_env(profile, config)
+            metrics = evaluate_samples(samples, pipeline, RuleCritic(profile))
+        except (ProfileError, CorpusError, ProviderError, OSError) as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+        print(json.dumps(metrics.to_dict(), ensure_ascii=False, indent=2))
         return 0
 
     parser.print_help()
