@@ -1,18 +1,43 @@
-# humanagain
+<h1 align="center">humanagain</h1>
 
-**AI 같은 초안을 사람 목소리로 재작성, 2022년 이전 글에서 만든 스타일 프로파일 사용**
+<p align="center"><b>AI 같은 초안을 사람 목소리로 재작성<br>2022년 이전 글에서 만든 스타일 프로파일 사용</b></p>
 
-`humanagain`은 AI가 쓰거나 다듬은 초안을 선택한 프로파일(한국어 기술 블로그, 개인 에세이 블로그, 영문 매체 등)의 어휘, 리듬, 구조에 맞게 다시 쓰는 로컬 CLI 파이프라인
+<p align="center">
+  <img alt="python" src="https://img.shields.io/badge/python-3.12%2B-3776AB?logo=python&logoColor=white">
+  <img alt="tests" src="https://img.shields.io/badge/tests-112%20passed-brightgreen">
+  <img alt="status" src="https://img.shields.io/badge/status-v0.1-blue">
+</p>
+
+`humanagain`은 AI가 쓰거나 다듬은 초안을 선택한 프로파일(한국어 기술 블로그, 개인 에세이, 영문 매체 등)의 어휘, 리듬, 구조에 맞게 다시 쓰는 로컬 CLI 파이프라인
 
 단일 프롬프트가 아니라 분할 → 규칙 기반 trim → 예시 검색 → LLM 재작성 → 다중 채점기 검증 → 표적 수정 루프를 거치며, 모든 수정은 검증하고 기록하고, 사실을 바꾸는 후보는 롤백
 
+<details>
+<summary><b>목차</b></summary>
+
+- [실제 결과](#실제-결과)
+- [기능](#기능)
+- [빠른 시작](#빠른-시작)
+- [동작 방식](#동작-방식)
+- [프로파일 팩](#프로파일-팩)
+- [CLI 레퍼런스](#cli-레퍼런스)
+- [채점기](#채점기)
+- [평가](#평가)
+- [학습 채점기 학습](#학습-채점기-학습)
+- [환경 변수](#환경-변수)
+- [FAQ](#faq)
+- [이런 용도에는 쓰지 마세요](#이런-용도에는-쓰지-마세요)
+- [테스트](#테스트)
+
+</details>
+
 ## 실제 결과
 
-입력:
+**입력**
 
 > 결론적으로, 캐시는 매우 강력한 도구이지만 잘못 사용하면 오히려 독이 될 수 있습니다. 우리는 흔히 "캐시를 붙이면 빨라진다"고 생각하지만, 이는 단순한 기술적 선택이 아니라 시스템 전체의 일관성과 복잡성을 함께 고려해야 하는 문제입니다. 예를 들어 Redis를 도입하면 응답 시간이 30%에서 100ms 수준으로 줄어들 수 있습니다. 또한, 캐시는 데이터가 변했을 때 언제 무효화할 것인지에 대한 명확한 전략이 필요합니다. 요약하면, 캐시를 도입하기 전에 먼저 병목이 어디인지 측정하고, TTL과 무효화 정책을 설계하는 것이 중요합니다.
 
-출력 (`profiles/ko-techblog`, `--candidates 2`):
+**출력** (`profiles/ko-techblog`, `--candidates 2`)
 
 > 캐시는 강력한 도구이지만 잘못 사용하면 오히려 독이 될 수 있습니다. 우리는 흔히 "캐시를 붙이면 빨라진다"고 생각하지만, 이는 단순한 기술적 선택이 아니라 시스템 전체의 일관성과 복잡성을 함께 고려해야 하는 문제입니다. 예를 들어 Redis를 도입하면 응답 시간이 30%에서 100ms 수준으로 줄어들 수 있습니다. 또한, 캐시는 데이터가 변했을 때 언제 무효화할 것인지에 대한 명확한 전략이 필요합니다. 캐시를 도입하기 전에 먼저 병목이 어디인지 측정하고, TTL과 무효화 정책을 설계해야 합니다.
 
@@ -45,7 +70,7 @@ uv sync
 
 ### 2. 모델 연결
 
-방법 A, 환경 변수:
+방법 A, 환경 변수
 
 ```bash
 export HUMANAGAIN_LLM_BASE_URL="https://your-endpoint/v1"
@@ -53,7 +78,7 @@ export HUMANAGAIN_LLM_API_KEY="..."
 export HUMANAGAIN_LLM_MODEL="your-model-id"
 ```
 
-방법 B, OpenCode provider 재사용:
+방법 B, OpenCode provider 재사용
 
 ```bash
 --model <provider>/<model-id>
@@ -63,7 +88,7 @@ export HUMANAGAIN_LLM_MODEL="your-model-id"
 
 ### 3. 코퍼스 추가 (권장)
 
-`profiles/<name>/corpus/`에 `.md` 또는 `.txt` 파일 배치, 파일 하나가 문서 하나, 앞부분 frontmatter로 기준일 필터에 쓸 연도 지정 가능:
+`profiles/<name>/corpus/`에 `.md` 또는 `.txt` 파일 배치, 파일 하나가 문서 하나, 앞부분 frontmatter로 기준일 필터에 쓸 연도 지정 가능
 
 ```markdown
 ---
@@ -136,7 +161,7 @@ sources:
     years: [2016, 2021]
 ```
 
-`rules.yaml`은 `rules/ko/base.yaml` 또는 `rules/en/base.yaml` 위에 층을 쌓음:
+`rules.yaml`은 `rules/ko/base.yaml` 또는 `rules/en/base.yaml` 위에 층을 쌓음
 
 - `banned`: severity(`hard` 또는 `soft`), hint, `max_count`가 있는 패턴 규칙
 - `fillers`, `hedges`, `connectors`, `endings`: 비율과 일관성 지표용 패턴 목록
@@ -157,7 +182,7 @@ sources:
 | 명령 | 용도 |
 |---|---|
 | `analyze --profile PATH` | `style.json` 계산 및 예시 인덱스 구축 |
-| `rewrite DRAFT --profile PATH` | 초안 재작성, 글과/또는 JSON 리포트 출력 |
+| `rewrite DRAFT --profile PATH` | 초안 재작성, 글 또는 JSON 리포트 출력 |
 | `eval --profile PATH --evalset PATH` | 의미 보존율, 규칙 통과율, 유사도 측정 |
 | `prepare-evalset --profile PATH --out PATH` | eval 스플릿 문서로 AI 말투 평가셋 생성 |
 
@@ -177,9 +202,9 @@ sources:
 
 | 채점기 | 종류 | 검사 항목 |
 |---|---|---|
-| `rule` | 결정적 | 금지 구문, 군더더기, hedging 비율, 접속사 반복, 문장 길이 변화, em dash 금지, 가운데 점 금지, 짧은 문장 연속 상한, 말줄임표 상한, 문장 시작 다양성, 3연 병렬 반복, 불릿 대칭, 한국어 종결체 혼용 |
+| `rule` | 결정적 | 금지 구문, 군더더기와 hedging 비율, 접속사 반복, 문장 길이 변화, em dash 금지, 가운데 점 금지, 짧은 문장 연속 상한, 말줄임표 상한, 문장 시작 다양성, 3연 병렬 반복, 불릿 대칭, 한국어 종결체 혼용 |
 | `learned` | 학습, soft | 문체 피처 + 임베딩 기반 "사람이 쓴 문단일 확률" |
-| `faithfulness` | 결정적, 선택적 LLM 심판 | 보호 구간, 부정 표현 보존, 새 숫자, 날짜, 인용, URL, 고유명사 추가 금지 |
+| `faithfulness` | 결정적, 선택적 LLM 심판 | 보호 구간과 부정 표현 보존, 새 숫자, 날짜, 인용, URL, 고유명사 추가 금지 |
 
 - hard finding(금지 구문, 의미 보존 위반)은 필수 수정, 고치지 못한 후보는 거부하거나 롤백
 - soft finding은 피드백과 후보 순위에 사용, 의미 보존 후보 중 hard finding 없는 후보가 항상 우선
@@ -235,13 +260,29 @@ uv run python -m humanagain.learned_train \
 
 임베딩 변수 없으면 결정적 로컬 해시 임베더 사용
 
+## FAQ
+
+**코퍼스 없이도 돌아가나**
+- 돌아감, 규칙과 기본값만 사용, 프로파일 통계와 예시 검색은 생략
+
+**과거 글을 그대로 따라 쓰나**
+- 아님, 코퍼스는 문체 기준과 예시로만 사용, 내용은 초안에서만 가져오고 새 사실을 추가하면 롤백
+
+**AI 탐지기 우회용인가**
+- 아님, 목표는 사람이 자연스럽게 읽히는 글이지 분류기 통과가 아님
+
+**불릿 목록이 자꾸 롤백되던데**
+- `bullet_symmetry_cv_max`가 너무 높으면 사람 목록도 걸림, `ko-techblog`는 코퍼스 분포 기준 `0.08`
+
+**모델은 어떻게 붙이나**
+- 환경 변수 3개 또는 `--model <provider>/<model-id>`로 OpenCode 설정 재사용
+
 ## 이런 용도에는 쓰지 마세요
 
 - **AI 탐지기 우회용 금지**: 목표는 사람이 자연스럽게 읽히는 글이지 분류기 통과가 아님
 - **내용을 채워주지는 않음**: 초안에 구체적 소재가 없으면 말투만 사람 같고 속은 비어 보임, 파이프라인은 이를 표시만 하고 지어내지 않음
 - **문단 단위**: 문서 전체를 아우르는 재작성 패스는 아직 없음
 - **지표는 한국어 우선**: 영어 축약형과 수동태 비율 같은 레지스터 지표는 아직 없음
-- **불릿 대칭은 휴리스틱**: `ko-techblog`는 코퍼스 분포를 근거로 임계값을 `0.08`로 낮춰 둠
 - **학습 채점기는 데이터 필요**: 작은 코퍼스는 설계상 AUC 게이트를 통과하지 못함
 - **코퍼스 라이선스는 사용자 책임**: licensed 코퍼스는 로컬에만 두고 커밋하지 않음
 
