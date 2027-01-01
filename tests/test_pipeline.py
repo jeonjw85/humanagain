@@ -68,3 +68,16 @@ def test_unfaithful_paragraph_rolls_back_others_continue(tmp_path):
     rep = pipe.rewrite_text("또한 매출은 42% 증가했다.\n\n또한 두 번째 문단이다.")
     assert rep.paragraphs[0].rolled_back and rep.paragraphs[0].final == "또한 매출은 42% 증가했다."
     assert not rep.paragraphs[1].rolled_back and rep.paragraphs[1].final == GOOD
+
+
+def test_english_pipeline_trims_and_rewrites_without_false_rollback(tmp_path):
+    write_profile(tmp_path, language="en", rules_yaml="thresholds:\n  sentence_len_stdev_min: 0.5\n")
+    profile = load_profile(tmp_path)
+    candidate = "To succeed, we must dig deeply into all of the details."
+    prov = FakeProvider([[candidate]])
+    pipe = Pipeline(profile, PipelineDeps(provider=prov, embedder=HashingEmbedding(dim=32), model="m"))
+    rep = pipe.rewrite_text("In order to succeed, we must delve into the details.")
+    assert rep.paragraphs[0].final == candidate
+    assert not rep.paragraphs[0].rolled_back
+    assert not any(f.type == "banned_phrase" for f in rep.paragraphs[0].remaining_findings)
+    assert any(e.matched == "In order to" for e in rep.trim_edits)

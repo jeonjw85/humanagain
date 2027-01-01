@@ -30,6 +30,11 @@ def test_empty_revision_fails():
     assert not r.passed
 
 
+def test_faithful_english_rewrite_passes():
+    orig = split_paragraph("This is very good. It is nice.")
+    assert check_faithfulness(orig, "Good stuff. Nice.").passed
+
+
 def test_judge_accepts_rejects_and_handles_garbage():
     orig, rev = "원문 문장이다.", "바뀐 문장이다."
     ok = FaithfulnessJudge(FakeProvider(['{"preserved": true, "reason": "ok"}']), model="m")

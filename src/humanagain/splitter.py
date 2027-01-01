@@ -13,11 +13,22 @@ _SENT_END_RE = re.compile(r"[.!?…]+(?=\s|$)")
 
 _PROTECTED_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("url", re.compile(r"https?://\S+")),
-    ("quote", re.compile(r'"[^"\n]+"|“[^”\n]+”|\'[^\'\n]+\'|‘[^’\n]+’')),
+    ("quote", re.compile(r'"[^"\n]+"|“[^”\n]+”|(?<!\w)\'[^\'\n]+\'(?!\w)|‘[^’\n]+’')),
     ("date", re.compile(r"\d{4}[-./년]\s?\d{1,2}(?:[-./월]\s?\d{1,2}일?)?")),
     ("number", re.compile(r"\d[\d,\.]*%?")),
     ("entity", re.compile(r"[A-Z][A-Za-z0-9.\-]+(?:\s+[A-Z][A-Za-z0-9.\-]+)*")),
 ]
+
+
+def _at_sentence_start(text: str, pos: int) -> bool:
+    j = pos - 1
+    while j >= 0 and text[j] in " \t":
+        j -= 1
+    if j < 0:
+        return True
+    if text[j] == "\n":
+        return True
+    return text[j] in ".!?…"
 
 
 def detect_language(text: str) -> Literal["ko", "en"]:
@@ -51,6 +62,10 @@ def extract_protected(text: str) -> list[ProtectedSpan]:
     candidates: list[tuple[int, int, int, str]] = []
     for priority, (kind, rx) in enumerate(_PROTECTED_PATTERNS):
         for m in rx.finditer(text):
+            if kind == "entity":
+                value = m.group(0)
+                if " " not in value and _at_sentence_start(text, m.start()):
+                    continue
             candidates.append((priority, m.start(), m.end(), kind))
     candidates.sort(key=lambda c: (c[0], c[1]))
     taken: list[tuple[int, int, str]] = []

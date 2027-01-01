@@ -40,3 +40,15 @@ def test_single_sentence_and_empty():
     p = split_paragraph("한 문장만 있다")
     assert len(p.sentences) == 1 and p.sentences[0].text == "한 문장만 있다"
     assert render_document(split_document("")) == ""
+
+
+def test_sentence_initial_capitalized_words_not_entities():
+    p = split_paragraph("This is very good. It is nice.")
+    assert not [x for x in p.protected if x.kind == "entity"]
+    assert any(x.kind == "entity" for x in split_paragraph("I visited Starbucks yesterday.").protected)
+
+
+def test_contractions_are_not_quotes():
+    p = split_paragraph("It's not good, it's bad.")
+    assert not [x for x in p.protected if x.kind == "quote"]
+    assert any(x.kind == "quote" for x in split_paragraph("He said 'hello there' quietly.").protected)

@@ -33,3 +33,9 @@ def test_english_base_trim():
 def test_no_change_returns_empty_edits():
     out, edits = apply_rule_trim("그냥 문장이다.", load_base_rules("ko").trim, "high")
     assert out == "그냥 문장이다." and edits == []
+
+
+def test_english_trim_respects_real_protected_spans():
+    text = "In order to win, it is very good."
+    out, edits = apply_rule_trim(text, load_base_rules("en").trim, "medium", extract_protected(text))
+    assert out == "To win, it is good." and len(edits) == 2
