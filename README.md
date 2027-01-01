@@ -1,10 +1,10 @@
 # humanagain
 
-**AI 같은 초안을 사람 목소리로 다시 씁니다. 2022년 이전 글에서 만든 스타일 프로파일을 사용합니다.**
+**AI 같은 초안을 사람 목소리로 재작성. 2022년 이전 글에서 만든 스타일 프로파일 사용.**
 
-`humanagain`은 AI가 쓰거나 다듬은 초안을 선택한 프로파일(한국어 기술 블로그, 개인 에세이 블로그, 영문 매체 등)의 어휘·리듬·구조에 맞게 다시 쓰는 로컬 CLI 파이프라인입니다.
+`humanagain`은 AI가 쓰거나 다듬은 초안을 선택한 프로파일(한국어 기술 블로그, 개인 에세이 블로그, 영문 매체 등)의 어휘·리듬·구조에 맞게 다시 쓰는 로컬 CLI 파이프라인
 
-단일 프롬프트가 아닙니다. 초안이 분할, 규칙 기반 trim, 예시 검색, LLM 재작성, 다중 채점기 검증, 표적 수정 루프를 거칩니다. 모든 수정은 검증·기록되며, 사실을 바꾸는 후보는 롤백됩니다.
+단일 프롬프트 아님. 분할 → 규칙 기반 trim → 예시 검색 → LLM 재작성 → 다중 채점기 검증 → 표적 수정 루프를 거침. 모든 수정은 검증·기록되고, 사실을 바꾸는 후보는 롤백
 
 ## 실제 결과
 
@@ -17,23 +17,23 @@
 > 캐시는 강력한 도구이지만 잘못 사용하면 오히려 독이 될 수 있습니다. 우리는 흔히 "캐시를 붙이면 빨라진다"고 생각하지만, 이는 단순한 기술적 선택이 아니라 시스템 전체의 일관성과 복잡성을 함께 고려해야 하는 문제입니다. 예를 들어 Redis를 도입하면 응답 시간이 30%에서 100ms 수준으로 줄어들 수 있습니다. 또한, 캐시는 데이터가 변했을 때 언제 무효화할 것인지에 대한 명확한 전략이 필요합니다. 캐시를 도입하기 전에 먼저 병목이 어디인지 측정하고, TTL과 무효화 정책을 설계해야 합니다.
 
 - 블록 3/3 통과, 롤백 0
-- trim이 `매우`, `결론적으로,` 제거
+- trim으로 `매우`, `결론적으로,` 제거
 - `요약하면` 삭제, `~하는 것이 중요합니다` 재작성
 - `Redis`, `30%`, `100ms`, 인용문, `TTL` 보존
 
 ## 기능
 
-- **데이터로서의 프로파일 팩.** `profiles/<name>/`에 코퍼스, 문체 통계, 예시, 규칙, 선택적 학습 채점기가 들어 있습니다. `--profile`로 갈아끼웁니다.
-- **AI 이전 기준일.** 기본값 `2021-12-31`, 프로파일별 설정 가능.
-- **보호 구간.** 숫자, 날짜, 인용, URL, 고유명사, 부정 표현을 추적하고 재작성 결과와 대조합니다.
-- **규칙 기반 trim.** 구 단위 규칙으로 군더더기와 상투 표현을 제거합니다. 보호 구간은 건드리지 않고, 삭제마다 사유를 기록합니다.
-- **예시 검색.** 프로파일 코퍼스에서 현재 문단과 비슷한 실제 문단을 찾아 문체 참고로 넣습니다.
-- **강한 재작성 제약.** 사실, 수치, 이름, 인용, 주장, 화자 태도를 보존해야 하며 새 구체적 사실을 추가할 수 없습니다.
-- **다중 채점기 검증.** 규칙 채점기, 학습 human-ness 채점기, 결정적 의미 보존 검사와 선택적 LLM 심판.
-- **표적 수정 루프.** 실패한 블록만 다시 씁니다. 실패 항목은 모델에 피드백으로 전달됩니다. best-of-N은 hard finding이 없는 후보를 우선하고, 의미가 바뀐 후보는 롤백합니다.
-- **리포트.** 최종 글, 단어 diff, 블록별 점수, 남은 이슈, trim 로그, 구체성 경고.
-- **평가 하네스.** 보류된 프로파일 문서로 AI 말투 평가셋을 만들어 의미 보존율, 규칙 통과율, 수정 거리를 측정합니다.
-- **OpenCode 모델 해석.** `--model <provider>/<model-id>`는 OpenCode에 이미 설정된 provider를 재사용합니다. 비밀 키를 이 저장소로 복사하지 않습니다.
+- **데이터로서의 프로파일 팩**: `profiles/<name>/`에 코퍼스·문체 통계·예시·규칙·선택적 학습 채점기 저장. `--profile`로 교체
+- **AI 이전 기준일**: 기본 `2021-12-31`, 프로파일별 설정 가능
+- **보호 구간**: 숫자·날짜·인용·URL·고유명사·부정 표현 추적, 재작성 결과와 대조
+- **규칙 기반 trim**: 구 단위 규칙으로 군더더기·상투 표현 제거. 보호 구간 미변경, 삭제마다 사유 기록
+- **예시 검색**: 프로파일 코퍼스에서 현재 문단과 비슷한 실제 문단을 찾아 문체 참고로 투입
+- **강한 재작성 제약**: 사실·수치·이름·인용·주장·화자 태도 보존 필수, 새 구체적 사실 추가 금지
+- **다중 채점기 검증**: 규칙 채점기 + 학습 human-ness 채점기 + 결정적 의미 보존 검사(+선택적 LLM 심판)
+- **표적 수정 루프**: 실패 블록만 재작성, 실패 항목을 모델 피드백으로 전달. best-of-N은 hard finding 없는 후보 우선, 의미가 바뀐 후보는 롤백
+- **리포트**: 최종 글·단어 diff·블록별 점수·남은 이슈·trim 로그·구체성 경고
+- **평가 하네스**: 보류 프로파일 문서로 AI 말투 평가셋 생성, 의미 보존율·규칙 통과율·수정 거리 측정
+- **OpenCode 모델 해석**: `--model <provider>/<model-id>`로 OpenCode 설정의 provider 재사용. 비밀 키는 저장소로 복사하지 않음
 
 ## 빠른 시작
 
@@ -59,11 +59,11 @@ export HUMANAGAIN_LLM_MODEL="your-model-id"
 --model <provider>/<model-id>
 ```
 
-`--model`은 OpenCode 설정 파일(전역·프로젝트 `opencode.json(c)`, `.opencode/`, `auth.json`, `{env:VAR}` 참조, provider `env` 목록)에서 `baseURL`, API 키, 모델 id를 해석합니다. 키는 실행 시에만 읽고 출력하거나 저장소에 쓰지 않습니다.
+`--model`은 OpenCode 설정 파일(전역·프로젝트 `opencode.json(c)`, `.opencode/`, `auth.json`, `{env:VAR}` 참조, provider `env` 목록)에서 `baseURL`·API 키·모델 id 해석. 키는 실행 시에만 읽고 출력·저장 없음
 
 ### 3. 코퍼스 추가 (권장)
 
-`profiles/<name>/corpus/`에 `.md` 또는 `.txt` 파일을 넣습니다. 파일 하나가 문서 하나입니다. 앞부분 frontmatter로 기준일 필터에 쓸 연도를 지정할 수 있습니다:
+`profiles/<name>/corpus/`에 `.md` 또는 `.txt` 파일 배치. 파일 하나가 문서 하나. 앞부분 frontmatter로 기준일 필터에 쓸 연도 지정 가능:
 
 ```markdown
 ---
@@ -74,9 +74,9 @@ year: 2019
 Body text...
 ```
 
-코퍼스 파일은 gitignore 대상입니다. `profile.yaml`의 각 source에 `license`를 선언하세요: `own`, `public-domain`, `permissive`, `licensed`.
+코퍼스 파일은 gitignore 대상. `profile.yaml`의 각 source에 `license` 선언: `own`, `public-domain`, `permissive`, `licensed`
 
-코퍼스가 없어도 규칙과 기본값만으로 재작성은 동작하지만, 프로파일 통계와 예시 검색은 건너뜁니다.
+코퍼스 없이도 규칙·기본값만으로 재작성 가능. 단 프로파일 통계·예시 검색은 생략됨
 
 ### 4. 실행
 
@@ -109,7 +109,7 @@ draft.md
   +- report            최종 글 + diff + 점수 + 남은 이슈 + trim 로그
 ```
 
-비산문 블록(`quote`, `code`, `table`, `frontmatter`)은 손대지 않고 통과시킵니다. 이미 규칙 채점기를 통과한 문단은 건너뜁니다. 재작성 후보는 이전 재작성본이 아니라 항상 원본 문단과 대조해 검증합니다.
+비산문 블록(`quote`, `code`, `table`, `frontmatter`)은 그대로 통과. 이미 규칙 채점기를 통과한 문단은 건너뜀. 재작성 후보는 이전 재작성본이 아니라 항상 원본 문단과 대조
 
 ## 프로파일 팩
 
@@ -136,14 +136,14 @@ sources:
     years: [2016, 2021]
 ```
 
-`rules.yaml`은 `rules/ko/base.yaml` 또는 `rules/en/base.yaml` 위에 층을 쌓습니다:
+`rules.yaml`은 `rules/ko/base.yaml` 또는 `rules/en/base.yaml` 위에 층을 쌓음:
 
 - `banned`: severity(`hard` 또는 `soft`), hint, `max_count`가 있는 패턴 규칙
-- `fillers`, `hedges`, `connectors`, `endings`: 비율·일관성 지표에 쓰는 패턴 목록
+- `fillers`, `hedges`, `connectors`, `endings`: 비율·일관성 지표용 패턴 목록
 - `thresholds`: 필드 단위 오버라이드. 비워 두면 `style.json` 백분위수와 기본값 사용
 - `trim`: 공격성 단계와 사유가 있는 구 단위 삭제 규칙
 
-코퍼스 문서는 문서 id 해시로 `train`(85%)과 `eval`(15%)에 결정적으로 나뉩니다. 문체 통계와 예시는 train만 사용합니다.
+코퍼스 문서는 문서 id 해시로 `train`(85%)·`eval`(15%)에 결정적으로 분리. 문체 통계·예시는 train만 사용
 
 | 프로파일 | 언어 | 레지스터 | 코퍼스 |
 |---|---|---|---|
@@ -156,8 +156,8 @@ sources:
 | 명령 | 용도 |
 |---|---|
 | `analyze --profile PATH` | `style.json` 계산 및 예시 인덱스 구축 |
-| `rewrite DRAFT --profile PATH` | 초안을 재작성하고 글과/또는 JSON 리포트 출력 |
-| `eval --profile PATH --evalset PATH` | 의미 보존율, 규칙 통과율, 유사도 측정 |
+| `rewrite DRAFT --profile PATH` | 초안 재작성, 글과/또는 JSON 리포트 출력 |
+| `eval --profile PATH --evalset PATH` | 의미 보존율·규칙 통과율·유사도 측정 |
 | `prepare-evalset --profile PATH --out PATH` | eval 스플릿 문서로 AI 말투 평가셋 생성 |
 
 ### `rewrite` 옵션
@@ -169,7 +169,7 @@ sources:
 | `--candidates K` | `1` | 라운드당 후보 수 (best-of-N) |
 | `--max-rounds N` | `2` | 블록당 최대 수정 라운드 |
 | `--model PROVIDER/MODEL` | 없음 | OpenCode 설정에서 모델 해석 |
-| `--out PATH` | stdout | 최종 글을 파일로 저장 |
+| `--out PATH` | stdout | 최종 글 파일 저장 |
 | `--report PATH` | 없음 | JSON 리포트 저장 |
 
 ## 채점기
@@ -177,13 +177,13 @@ sources:
 | 채점기 | 종류 | 검사 항목 |
 |---|---|---|
 | `rule` | 결정적 | 금지 구문, 군더더기·hedging 비율, 접속사 반복, 문장 길이 변화, em dash 금지, 말줄임표 상한, 문장 시작 다양성, 3연 병렬 반복, 불릿 대칭, 한국어 종결체 혼용 |
-| `learned` | 학습, soft | 문체 피처와 임베딩으로 계산한 "사람이 쓴 문단일 확률" |
+| `learned` | 학습, soft | 문체 피처 + 임베딩 기반 "사람이 쓴 문단일 확률" |
 | `faithfulness` | 결정적, 선택적 LLM 심판 | 보호 구간·부정 표현 보존, 새 숫자·날짜·인용·URL·고유명사 추가 금지 |
 
-- hard finding(금지 구문, 의미 보존 위반)은 반드시 고쳐야 하며, 고치지 못한 후보는 거부·롤백됩니다.
-- soft finding은 피드백과 후보 순위에 쓰입니다. 의미를 보존한 후보 중에서는 hard finding이 없는 후보가 항상 우선합니다.
-- info finding(예: "구체적 내용 없음")은 리포트에만 표시합니다. 파이프라인은 구체성을 지어내지 않습니다.
-- 학습 채점기는 soft 신호 전용이며 가중치 상한은 0.25입니다. 보류 평가 AUC가 0.7을 넘은 모델만 불러옵니다.
+- hard finding(금지 구문, 의미 보존 위반)은 필수 수정. 고치지 못한 후보는 거부·롤백
+- soft finding은 피드백·후보 순위에 사용. 의미 보존 후보 중 hard finding 없는 후보가 항상 우선
+- info finding(예: "구체적 내용 없음")은 리포트 표시 전용. 구체성은 지어내지 않음
+- 학습 채점기는 soft 신호 전용, 가중치 상한 0.25. 보류 평가 AUC 0.7 이상인 모델만 로드
 
 ## 평가
 
@@ -197,13 +197,13 @@ uv run python -m humanagain eval \
   --model <provider>/<model-id>
 ```
 
-`prepare-evalset`은 보류된 사람 문단을 LLM으로 흔한 AI 말투로 바꿔 평가셋을 만듭니다. `eval`은 다음을 출력합니다:
+`prepare-evalset`: 보류된 사람 문단을 LLM으로 흔한 AI 말투로 바꿔 평가셋 생성. `eval` 출력:
 
-- `faithfulness_pass_rate`: 의미가 보존되고 롤백이 없었던 샘플 비율
+- `faithfulness_pass_rate`: 의미 보존 + 롤백 없음 샘플 비율
 - `rule_pass_rate_before`, `rule_pass_rate_after`: 블록 단위 규칙 통과율
 - `similarity_mean`: 초안과 최종 글의 토큰 유사도 (과수정 신호)
 
-블라인드 사람 평가는 여전히 수동입니다.
+블라인드 사람 평가는 수동
 
 ### 학습 채점기 학습
 
@@ -215,7 +215,7 @@ uv run python -m humanagain.learned_train \
   --max-positives 80
 ```
 
-프로파일의 사람 문단과 AI 생성 음성 예시로 학습합니다. 보류 평가 AUC가 0.7 미만이면 `active: false`로 저장되고 파이프라인에서 무시됩니다.
+프로파일의 사람 문단 + AI 생성 음성 예시로 학습. 보류 평가 AUC 0.7 미만이면 `active: false`로 저장되고 파이프라인에서 무시
 
 ## 환경 변수
 
@@ -226,23 +226,23 @@ uv run python -m humanagain.learned_train \
 | `HUMANAGAIN_LLM_MODEL` | 요청에 보낼 모델 id |
 | `HUMANAGAIN_LLM_FALLBACK_BASE_URL` | 선택적 fallback 엔드포인트 |
 | `HUMANAGAIN_LLM_FALLBACK_API_KEY` | 선택적 fallback API 키 |
-| `HUMANAGAIN_LLM_FALLBACK_MODEL` | fallback provider가 쓸 모델 id |
+| `HUMANAGAIN_LLM_FALLBACK_MODEL` | fallback provider용 모델 id |
 | `HUMANAGAIN_EMBED_BASE_URL` | 선택적 OpenAI 호환 임베딩 엔드포인트 |
 | `HUMANAGAIN_EMBED_API_KEY` | 임베딩 API 키 |
 | `HUMANAGAIN_EMBED_MODEL` | 임베딩 모델 id |
 | `HUMANAGAIN_FAITHFULNESS_JUDGE` | `1`이면 선택적 LLM 의미 보존 심판 활성화 |
 
-임베딩 변수가 없으면 결정적 로컬 해시 임베더를 씁니다.
+임베딩 변수 없으면 결정적 로컬 해시 임베더 사용
 
 ## 이런 용도에는 쓰지 마세요
 
-- **AI 탐지기 우회용으로 쓰지 마세요.** 목표는 사람이 자연스럽게 읽히는 글이지 분류기를 통과하는 게 아닙니다.
-- **내용을 채워주지는 않습니다.** 초안에 구체적 소재가 없으면 결과는 말투만 사람 같고 속은 비어 보입니다. 파이프라인은 이를 표시만 하고 지어내지 않습니다.
-- **문단 단위입니다.** 문서 전체를 아우르는 재작성 패스는 아직 없습니다.
-- **지표는 한국어 우선입니다.** 영어 축약형·수동태 비율 같은 레지스터 지표는 아직 없습니다.
-- **불릿 대칭은 휴리스틱입니다.** `ko-techblog`는 코퍼스 분포를 근거로 임계값을 `0.08`로 낮춰 두었습니다.
-- **학습 채점기는 데이터가 필요합니다.** 작은 코퍼스는 설계상 AUC 게이트를 통과하지 못합니다.
-- **코퍼스 라이선스는 사용자 책임입니다.** licensed 코퍼스는 로컬에만 두고 커밋하지 않습니다.
+- **AI 탐지기 우회용 금지.** 목표는 사람이 자연스럽게 읽히는 글이지 분류기 통과가 아님
+- **내용을 채워주지는 않음.** 초안에 구체적 소재가 없으면 말투만 사람 같고 속은 비어 보임. 파이프라인은 이를 표시만 하고 지어내지 않음
+- **문단 단위.** 문서 전체를 아우르는 재작성 패스는 아직 없음
+- **지표는 한국어 우선.** 영어 축약형·수동태 비율 같은 레지스터 지표는 아직 없음
+- **불릿 대칭은 휴리스틱.** `ko-techblog`는 코퍼스 분포를 근거로 임계값을 `0.08`로 낮춰 둠
+- **학습 채점기는 데이터 필요.** 작은 코퍼스는 설계상 AUC 게이트를 통과하지 못함
+- **코퍼스 라이선스는 사용자 책임.** licensed 코퍼스는 로컬에만 두고 커밋하지 않음
 
 ## 테스트
 
@@ -250,4 +250,4 @@ uv run python -m humanagain.learned_train \
 uv run pytest -q
 ```
 
-분할, 프로파일 로딩, 코퍼스 분석, trim, 임베딩, 검색, provider 재시도와 fallback, 재작성, 모든 채점기, 컨트롤러 동작, 리포트, CLI 흐름, 평가, 학습 채점기 학습·게이트를 테스트합니다.
+분할, 프로파일 로딩, 코퍼스 분석, trim, 임베딩, 검색, provider 재시도와 fallback, 재작성, 모든 채점기, 컨트롤러 동작, 리포트, CLI 흐름, 평가, 학습 채점기 학습·게이트 검증
