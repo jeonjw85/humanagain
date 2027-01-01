@@ -43,6 +43,17 @@ def test_faithful_english_rewrite_passes():
     assert check_faithfulness(orig, "Good stuff. Nice.").passed
 
 
+def test_structure_preserved_heading_and_list():
+    from humanagain.critic.faithfulness import structure_preserved
+
+    assert not structure_preserved("heading", "# 제목", "제목")
+    assert structure_preserved("heading", "# 제목", "## 새 제목")
+    assert not structure_preserved("list", "- 하나\n- 둘", "하나\n둘")
+    assert not structure_preserved("list", "- 하나\n- 둘", "- 하나")
+    assert structure_preserved("list", "- 하나\n- 둘", "- 하나\n- 둘")
+    assert structure_preserved("paragraph", "원문", "아무거나")
+
+
 def test_added_named_entity_fails():
     orig = split_paragraph("그는 어제 산책했다.")
     r = check_faithfulness(orig, "그는 어제 Starbucks에 갔다.")

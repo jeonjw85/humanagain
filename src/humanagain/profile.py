@@ -1,4 +1,6 @@
+import os
 import re
+import shutil
 from dataclasses import dataclass, field, fields, replace
 from datetime import date
 from pathlib import Path
@@ -283,6 +285,17 @@ def load_profile(profile_dir: Path) -> Profile:
     )
 
 
+def _builtin_profiles_dir() -> Path:
+    return Path(__file__).resolve().parent / "profiles"
+
+
+def _profile_cache_root() -> Path:
+    env = os.environ.get("HUMANAGAIN_CACHE_DIR")
+    if env:
+        return Path(env)
+    return Path.home() / ".cache" / "humanagain"
+
+
 def resolve_profile(arg: str, profiles_root: Path = Path("profiles")) -> Path:
     direct = Path(arg)
     if direct.exists():
@@ -290,4 +303,21 @@ def resolve_profile(arg: str, profiles_root: Path = Path("profiles")) -> Path:
     candidate = Path(profiles_root) / arg
     if candidate.exists():
         return candidate
+    builtin = _builtin_profiles_dir() / arg
+    if builtin.is_dir():
+        from humanagain import __version__
+
+        dest = _profile_cache_root() / "profiles" / arg
+        marker = dest / ".source_version"
+        if (
+            not dest.exists()
+            or not marker.exists()
+            or marker.read_text(encoding="utf-8").strip() != __version__
+        ):
+            if dest.exists():
+                shutil.rmtree(dest)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copytree(builtin, dest)
+            marker.write_text(__version__, encoding="utf-8")
+        return dest
     raise ProfileError(f"profile not found: {arg}")

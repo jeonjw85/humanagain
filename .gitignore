@@ -5,11 +5,11 @@ __pycache__/
 dist/
 profiles/*/corpus/*
 !profiles/*/corpus/.gitkeep
-!profiles/ko-demo/corpus/
-!profiles/ko-demo/corpus/**
-!profiles/en-demo/corpus/
-!profiles/en-demo/corpus/**
 profiles/*/style.json
 profiles/*/exemplars.idx
 profiles/*/exemplars.meta.json
 profiles/*/critic/
+src/humanagain/profiles/*/style.json
+src/humanagain/profiles/*/exemplars.idx
+src/humanagain/profiles/*/exemplars.meta.json
+src/humanagain/profiles/*/critic/

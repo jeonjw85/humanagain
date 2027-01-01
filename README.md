@@ -4,7 +4,7 @@
 
 <p align="center">
   <img alt="python" src="https://img.shields.io/badge/python-3.12%2B-3776AB?logo=python&logoColor=white">
-  <img alt="tests" src="https://img.shields.io/badge/tests-137%20passed-brightgreen">
+  <a href="https://github.com/jeonjw85/humanagain/actions/workflows/tests.yml"><img alt="tests" src="https://github.com/jeonjw85/humanagain/actions/workflows/tests.yml/badge.svg?branch=main"></a>
   <a href="https://pypi.org/project/humanagain/"><img alt="pypi" src="https://img.shields.io/pypi/v/humanagain"></a>
   <img alt="license" src="https://img.shields.io/badge/license-MIT-green">
 </p>
@@ -36,20 +36,20 @@
 
 ## 실제 결과
 
-저장소에 포함된 공개 데모 코퍼스(`profiles/ko-demo`, public-domain 고전 소설 5편)로 바로 재현 가능
+패키지에 포함된 공개 데모 코퍼스(`ko-demo`, 1921~1925년 발행 한국 근대 단편 5편, public-domain)로 바로 재현 가능
 
 **입력**
 
 > 결론적으로, 오래된 책을 읽는 것은 매우 의미 있는 일입니다. 우리는 흔히 새로운 정보가 더 가치 있다고 생각하지만, 오래된 이야기 속에는 시대를 넘어 변하지 않는 인간의 모습이 담겨 있습니다. 1936년에 발표된 소설은 오늘날에도 여전히 많은 독자에게 감동을 줍니다. 또한, 고전을 읽으면 당시의 언어와 문화를 이해할 수 있습니다. 요약하면, 오래된 책을 읽는 것은 단순한 취미가 아니라 우리 자신을 돌아보는 시간입니다.
 
-**출력** (`profiles/ko-demo`, `--candidates 2`)
+**출력** (`ko-demo`, `--candidates 2`)
 
-> 오래된 책을 읽는 것은 의미 있는 일입니다. 우리는 흔히 새로운 정보가 더 가치 있다고 생각하지만, 오래된 이야기 속에는 시대를 넘어 변하지 않는 인간의 모습이 담겨 있습니다. 1936년에 발표된 소설은 오늘날에도 여전히 많은 독자에게 감동을 줍니다. 또한 고전을 읽으면 당시의 언어와 문화를 이해할 수 있습니다. 그렇기에 오래된 책을 읽는 것은 단순한 취미가 아니라 우리 자신을 돌아보는 시간입니다.
+> 오래된 책을 읽는 일은 의미 있는 일이다. 새로운 정보가 더 가치 있다고 우리는 흔히 생각한다. 그러나 오래된 이야기 속에는 시대를 넘어 변하지 않는 인간의 모습이 담겨 있다. 1936년에 발표된 소설은 오늘날에도 여전히 많은 독자에게 감동을 준다. 고전을 읽으면 당시의 언어와 문화를 이해할 수 있다. 단순한 취미가 아니다, 오래된 책을 읽는 것은. 그것은 우리 자신을 돌아보는 시간이다.
 
-- 블록 2/2 통과, 롤백 0, 1라운드
+- 블록 2/2 통과, 롤백 0, 2라운드
 - trim으로 `매우`, `결론적으로,` 제거
 - `요약하면` 삭제, `~하는 것이 중요합니다` 재작성
-- `1936년` 보존, 예시 234개 검색 사용
+- `1936년` 보존, 예시 94개 검색 사용
 
 ## 기능
 
@@ -86,7 +86,7 @@ uv tool install humanagain
 humanagain --help
 ```
 
-PyPI 패키지에는 기본 언어 규칙이 포함되고, 데모 프로파일(`ko-demo`, `en-demo`)은 저장소에만 포함
+PyPI 패키지에는 기본 언어 규칙과 데모 프로파일(`ko-demo`, `en-demo`)이 포함되고, 첫 사용 시 `~/.cache/humanagain/profiles/`로 복사되어 쓰기 가능
 
 ### 2. 모델 연결
 
@@ -143,11 +143,11 @@ uv run humanagain ingest --profile profiles/ko-blog --source https://blog.exampl
 
 ```bash
 # style.json 생성 및 예시 인덱스 구축
-uv run humanagain analyze --profile profiles/ko-demo
+uv run humanagain analyze --profile ko-demo
 
 # 초안 재작성
 uv run humanagain rewrite draft.md \
-  --profile profiles/ko-demo \
+  --profile ko-demo \
   --candidates 2 \
   --out out.md \
   --report report.json
@@ -207,8 +207,8 @@ sources:
 
 | 프로파일 | 언어 | 레지스터 | 코퍼스 |
 |---|---|---|---|
-| `ko-demo` | 한국어 | 고전 소설 | public-domain 5편, 저장소 포함 |
-| `en-demo` | 영어 | 고전 소설 | public-domain 4편, 저장소 포함 |
+| `ko-demo` | 한국어 | 고전 소설 | public-domain 5편(1921~1925년 발행), 패키지 내장 |
+| `en-demo` | 영어 | 고전 소설 | public-domain 4편(1929년 이전 발행), 패키지 내장 |
 | `ko-blog` | 한국어 | 개인 에세이 | 스켈레톤, 직접 추가 |
 | `en-blog` | 영어 | 개인 에세이 | 스켈레톤, 직접 추가 |
 | `ko-note` | 한국어 | 메모(음슴체) | 스켈레톤, 직접 추가 |
@@ -261,11 +261,11 @@ sources:
 
 ```bash
 uv run humanagain prepare-evalset \
-  --profile profiles/ko-demo --count 10 \
+  --profile ko-demo --count 10 \
   --out evalset.jsonl
 
 uv run humanagain eval \
-  --profile profiles/ko-demo --evalset evalset.jsonl
+  --profile ko-demo --evalset evalset.jsonl
 ```
 
 `prepare-evalset`: 보류된 사람 문단을 LLM으로 흔한 AI 말투로 바꿔 평가셋 생성, `eval` 출력:
@@ -336,7 +336,7 @@ uv run python -m humanagain.learned_train \
 - 환경 변수 3개, `--model <provider>/<model-id>`, 또는 OpenCode 세션 안에서 현재 모델 자동 감지
 
 **코퍼스는 어떻게 넣나**
-- 바로 테스트하려면 저장소에 포함된 `profiles/ko-demo` 사용 (`analyze` 후 `rewrite`)
+- 바로 테스트하려면 저장소에 포함된 `ko-demo` 사용 (`analyze` 후 `rewrite`)
 - 내 말투 프로파일은 로컬 폴더, 사이트맵, RSS/Atom 피드, 단일 URL을 `ingest` 명령으로 가져오기, 또는 `profiles/<name>/corpus/`에 직접 복사
 
 ## 이런 용도에는 쓰지 마세요

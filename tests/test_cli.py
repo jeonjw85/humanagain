@@ -68,6 +68,17 @@ def test_rewrite_cli_missing_env_returns_1(tmp_path, capsys, monkeypatch):
     assert rc == 1 and capsys.readouterr().err
 
 
+def test_analyze_cli_accepts_builtin_demo_profile(tmp_path, monkeypatch, capsys):
+    import humanagain.cli as cli
+
+    monkeypatch.setenv("HUMANAGAIN_CACHE_DIR", str(tmp_path / "cache"))
+    rc = cli.main(["analyze", "--profile", "ko-demo"])
+    assert rc == 0
+    cached = tmp_path / "cache" / "profiles" / "ko-demo"
+    assert (cached / "style.json").exists()
+    assert (cached / "exemplars.idx").exists()
+
+
 def test_rewrite_cli_rejects_invalid_numeric_args(tmp_path, capsys):
     from tests.factories import write_profile
 

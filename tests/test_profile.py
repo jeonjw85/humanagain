@@ -82,3 +82,14 @@ def test_invalid_rule_yaml_raises_profile_error(tmp_path):
     write_profile(bad_trim, rules_yaml="trim:\n  - pattern: '[unclosed'\n")
     with pytest.raises(ProfileError):
         load_profile(bad_trim)
+
+
+def test_resolve_builtin_demo_profile_copies_to_cache(tmp_path, monkeypatch):
+    monkeypatch.setenv("HUMANAGAIN_CACHE_DIR", str(tmp_path / "cache"))
+    path = resolve_profile("ko-demo")
+    assert path == tmp_path / "cache" / "profiles" / "ko-demo"
+    assert (path / "profile.yaml").is_file()
+    assert (path / "corpus").is_dir()
+    assert (path / ".source_version").read_text(encoding="utf-8").strip()
+    assert resolve_profile("ko-demo") == path
+    assert load_profile(path).name == "ko-demo"

@@ -4,7 +4,7 @@
 
 <p align="center">
   <img alt="python" src="https://img.shields.io/badge/python-3.12%2B-3776AB?logo=python&logoColor=white">
-  <img alt="tests" src="https://img.shields.io/badge/tests-137%20passed-brightgreen">
+  <a href="https://github.com/jeonjw85/humanagain/actions/workflows/tests.yml"><img alt="tests" src="https://github.com/jeonjw85/humanagain/actions/workflows/tests.yml/badge.svg?branch=main"></a>
   <a href="https://pypi.org/project/humanagain/"><img alt="pypi" src="https://img.shields.io/pypi/v/humanagain"></a>
   <img alt="license" src="https://img.shields.io/badge/license-MIT-green">
 </p>
@@ -17,13 +17,13 @@ It is not a single prompt. A draft goes through splitting, rule-based trimming, 
 
 ## See it
 
-Reproducible with the public demo profile `profiles/en-demo` (four public-domain English short stories and essays included in this repository).
+Reproducible with the public demo profile `en-demo` (four public-domain English short stories and essays included in this repository).
 
 **Input**
 
 > In conclusion, reading old books is very meaningful. We often assume that newer information is more valuable, but it is worth noting that old stories contain timeless insights into human nature. For example, a novel published in 1936 still moves readers today. Moreover, classics help us understand the language and culture of their time. In summary, reading old books is not just a hobby, but a way to reflect on ourselves.
 
-**Output** (`profiles/en-demo`, `--candidates 2`)
+**Output** (`en-demo`, `--candidates 2`)
 
 > To conclude, the reading of old books is meaningful. We often assume that newer information is more valuable, yet old stories contain timeless insights into human nature, and a novel published in 1936 still moves readers today. Classics, moreover, help us understand the language and culture of their time. Such reading is more than a hobby: it is a way to reflect on ourselves.
 
@@ -67,7 +67,7 @@ uv tool install humanagain
 humanagain --help
 ```
 
-The PyPI package bundles the built-in language rules. Demo profiles (`ko-demo`, `en-demo`) live in the repository. The console script `humanagain` and `python -m humanagain` are equivalent.
+The PyPI package bundles the built-in language rules and the demo profiles (`ko-demo`, `en-demo`). On first use a demo profile is copied to `~/.cache/humanagain/profiles/` so analysis output stays writable. The console script `humanagain` and `python -m humanagain` are equivalent.
 
 ### 2. Connect a model
 
@@ -90,10 +90,10 @@ Option B, explicit OpenCode provider spec:
 ### 3. Try the included demo
 
 ```bash
-uv run humanagain analyze --profile profiles/en-demo
+uv run humanagain analyze --profile en-demo
 
 uv run humanagain rewrite draft.md \
-  --profile profiles/en-demo \
+  --profile en-demo \
   --candidates 2 \
   --out out.md \
   --report report.json
@@ -135,7 +135,7 @@ Non-prose blocks (`quote`, `code`, `table`, `frontmatter`) pass through untouche
 ## Profile packs
 
 ```text
-profiles/ko-demo/
+src/humanagain/profiles/ko-demo/   # built-in demo, copied to ~/.cache/humanagain/profiles/ on first use
   profile.yaml          # metadata, cutoff, aggression, corpus sources, licenses
   rules.yaml            # threshold and pattern overrides on top of the language base
   corpus/               # pre-AI human writing (committed for ko-demo, gitignored otherwise)
@@ -149,8 +149,8 @@ Optional profile key `faithfulness_judge: true` always enables the LLM faithfuln
 
 | Profile | Language | Register | Corpus |
 |---|---|---|---|
-| `en-demo` | English | classic fiction | 4 public-domain stories and essays included |
-| `ko-demo` | Korean | classic fiction | 5 public-domain stories included |
+| `en-demo` | English | classic fiction | 4 public-domain stories and essays included (pre-1929) |
+| `ko-demo` | Korean | classic fiction | 5 public-domain stories included (published 1921-1925) |
 | `ko-blog` | Korean | personal essay | skeleton, add your own |
 | `en-blog` | English | personal essay | skeleton, add your own |
 | `ko-note` | Korean | note (terse style) | skeleton, add your own |
@@ -204,8 +204,8 @@ Corpus documents are split deterministically into `train` (85%) and `eval` (15%)
 ## Evaluation and retraining
 
 ```bash
-uv run humanagain prepare-evalset --profile profiles/ko-demo --count 10 --out evalset.jsonl
-uv run humanagain eval --profile profiles/ko-demo --evalset evalset.jsonl
+uv run humanagain prepare-evalset --profile ko-demo --count 10 --out evalset.jsonl
+uv run humanagain eval --profile ko-demo --evalset evalset.jsonl
 
 uv run humanagain harvest-negatives \
   --profile profiles/ko-techblog --evalset evalset.jsonl --out negatives.jsonl

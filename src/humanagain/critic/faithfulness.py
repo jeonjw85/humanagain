@@ -3,12 +3,35 @@ import re
 from collections import Counter
 from dataclasses import dataclass
 
-from humanagain.models import Finding, Paragraph
+from humanagain.models import BlockKind, Finding, Paragraph
 from humanagain.providers import LLMProvider, LLMRequest, ProviderError
 from humanagain.splitter import extract_protected
 
 NEGATION_PATTERN = r"않|없|못|아니|\bnot\b(?!\s+(?:just|only)\b)|\bnever\b|\bno\b|\bwithout\b|n't"
 _NEG_RE = re.compile(NEGATION_PATTERN)
+_HEADING_MARK_RE = re.compile(r"^#{1,6}\s+\S")
+_LIST_ITEM_RE = re.compile(r"^\s*(?:[-*+]|\d+\.)\s+\S")
+
+
+def _count_list_items(text: str) -> int:
+    return sum(1 for line in text.splitlines() if _LIST_ITEM_RE.match(line))
+
+
+def structure_preserved(block_kind: BlockKind, original_text: str, candidate_text: str) -> bool:
+    if block_kind == "heading":
+        orig = original_text.lstrip()
+        if orig.startswith("#"):
+            return bool(_HEADING_MARK_RE.match(candidate_text.lstrip()))
+        return True
+    if block_kind == "list":
+        orig_count = _count_list_items(original_text)
+        if orig_count == 0:
+            return True
+        first_nonempty = next(
+            (line for line in candidate_text.splitlines() if line.strip()), ""
+        )
+        return bool(_LIST_ITEM_RE.match(first_nonempty)) and _count_list_items(candidate_text) == orig_count
+    return True
 
 _JUDGE_SYSTEM = (
     "원문의 주장과 사실이 수정문에 그대로 보존되었는지, 새로운 구체적 사실이 추가되지 않았는지 판정하라. "

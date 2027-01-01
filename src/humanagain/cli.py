@@ -121,7 +121,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "analyze":
         try:
-            profile = analyze_profile(Path(args.profile), embedder_from_env())
+            profile = analyze_profile(resolve_profile(args.profile), embedder_from_env())
         except (ProfileError, CorpusError, EmbeddingError) as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 1

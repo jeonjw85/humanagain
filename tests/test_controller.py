@@ -103,6 +103,21 @@ def test_extra_feedback_triggers_rewrite_even_when_baseline_passes(tmp_path):
     assert "문단 시작 표현이 반복됩니다" in prov.requests[0].messages[1]["content"]
 
 
+def test_heading_and_list_structure_are_enforced(tmp_path):
+    profile, critic = _setup(tmp_path)
+    prov = FakeProvider([["제목"]])
+    out = _controller(profile, critic, prov).process_paragraph(
+        0, split_paragraph("# 또한 제목"), block_kind="heading",
+    )
+    assert out.rolled_back and out.final == "# 또한 제목"
+
+    prov2 = FakeProvider([["- 하나\n- 둘"]])
+    out2 = _controller(profile, critic, prov2).process_paragraph(
+        0, split_paragraph("- 또한 하나\n- 둘"), block_kind="list",
+    )
+    assert not out2.rolled_back and out2.final == "- 하나\n- 둘" and out2.passed
+
+
 def test_prefers_hard_clean_candidate_over_higher_scoring_hard_candidate(tmp_path):
     profile, critic = _setup(tmp_path)
     baseline = "또한 매우 정말 사실 기본적으로 어찌 보면 초안이다."

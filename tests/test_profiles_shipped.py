@@ -43,18 +43,18 @@ def test_ko_note_profile_loads():
 def test_ko_demo_profile_has_committed_public_domain_corpus():
     from humanagain.corpus import load_corpus
 
-    p = load_profile(ROOT / "profiles" / "ko-demo")
+    p = load_profile(ROOT / "src" / "humanagain" / "profiles" / "ko-demo")
     assert p.name == "ko-demo" and p.language == "ko"
     assert p.sources[0].license == "public-domain"
     docs = load_corpus(p)
     assert len(docs) == 5
-    assert all(d.license == "public-domain" and d.year <= 1940 for d in docs)
+    assert all(d.license == "public-domain" and d.year <= 1928 for d in docs)
 
 
 def test_en_demo_profile_has_committed_public_domain_corpus():
     from humanagain.corpus import load_corpus
 
-    p = load_profile(ROOT / "profiles" / "en-demo")
+    p = load_profile(ROOT / "src" / "humanagain" / "profiles" / "en-demo")
     assert p.name == "en-demo" and p.language == "en"
     assert p.sources[0].license == "public-domain"
     docs = load_corpus(p)

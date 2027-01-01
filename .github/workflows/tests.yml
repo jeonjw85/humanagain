@@ -15,3 +15,20 @@ jobs:
           python-version: "3.12"
       - run: uv sync
       - run: uv run pytest -q
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - run: uv build
+      - name: Wheel smoke test
+        run: |
+          cd "${RUNNER_TEMP}"
+          export HUMANAGAIN_CACHE_DIR="${RUNNER_TEMP}/hg-cache"
+          WHL=$(ls "${GITHUB_WORKSPACE}"/dist/humanagain-*.whl | head -n 1)
+          uv tool run --from "${WHL}" humanagain --help
+          uv tool run --from "${WHL}" humanagain analyze --profile ko-demo
+          test -f "${HUMANAGAIN_CACHE_DIR}/profiles/ko-demo/style.json"

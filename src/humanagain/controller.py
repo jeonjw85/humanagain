@@ -2,7 +2,11 @@ from dataclasses import dataclass
 from typing import Literal, Sequence
 
 from humanagain.critic.base import Critic
-from humanagain.critic.faithfulness import FaithfulnessJudge, check_faithfulness
+from humanagain.critic.faithfulness import (
+    FaithfulnessJudge,
+    check_faithfulness,
+    structure_preserved,
+)
 from humanagain.critic.rule import RuleCritic
 from humanagain.models import BlockKind, CriticResult, Finding, Paragraph
 from humanagain.profile import Profile
@@ -87,7 +91,14 @@ class Controller:
             return None
         return self.learned_critic.evaluate(paragraph, block_kind=block_kind)
 
-    def _is_faithful(self, original: Paragraph, candidate: str) -> bool:
+    def _is_faithful(
+        self,
+        original: Paragraph,
+        candidate: str,
+        block_kind: BlockKind = "paragraph",
+    ) -> bool:
+        if not structure_preserved(block_kind, original.text, candidate):
+            return False
         if not check_faithfulness(original, candidate).passed:
             return False
         if self.judge is not None and not self.judge.judge(original.text, candidate).passed:
@@ -123,7 +134,7 @@ class Controller:
                 revised = self.rewriter.trim_only(paragraph, self.profile, exemplars)
             except ProviderError:
                 revised = ""
-            ok = bool(revised) and self._is_faithful(paragraph, revised)
+            ok = bool(revised) and self._is_faithful(paragraph, revised, block_kind)
             if not ok:
                 return ParagraphOutcome(
                     block_index=block_index,
@@ -185,7 +196,7 @@ class Controller:
             for cand in candidates:
                 if not cand.strip():
                     continue
-                if not self._is_faithful(paragraph, cand):
+                if not self._is_faithful(paragraph, cand, block_kind):
                     continue
                 cand_para = split_paragraph(cand)
                 rule = self.rule_critic.evaluate(cand_para, block_kind=block_kind)
