@@ -11,11 +11,12 @@ _FENCE_RE = re.compile(r"^\s*(```|~~~)")
 _TABLE_RE = re.compile(r"\|")
 _SENT_END_RE = re.compile(r"[.!?…]+(?=\s|$)")
 
+_UNIT = r"(?:%|ms|sec|s|초|분|시간|개|명|원|KB|MB|GB|TB|px|회|배|km|cm|mm|kg|g|MHz|GHz|Hz)"
 _PROTECTED_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("url", re.compile(r"https?://\S+")),
     ("quote", re.compile(r'"[^"\n]+"|“[^”\n]+”|(?<!\w)\'[^\'\n]+\'(?!\w)|‘[^’\n]+’')),
     ("date", re.compile(r"\d{4}[-./년]\s?\d{1,2}(?:[-./월]\s?\d{1,2}일?)?")),
-    ("number", re.compile(r"\d[\d,\.]*%?")),
+    ("number", re.compile(r"\d[\d,\.]*(?:\s?" + _UNIT + r")?(?![A-Za-z])")),
     ("entity", re.compile(r"[A-Z][A-Za-z0-9.\-]+(?:\s+[A-Z][A-Za-z0-9.\-]+)*")),
 ]
 

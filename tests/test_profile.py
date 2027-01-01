@@ -52,3 +52,11 @@ def test_resolve_profile(tmp_path):
     assert resolve_profile(str(tmp_path)) == tmp_path
     with pytest.raises(ProfileError):
         resolve_profile("no-such-profile")
+
+
+def test_faithfulness_judge_profile_flag(tmp_path):
+    write_profile(tmp_path, judge=True)
+    assert load_profile(tmp_path).judge is True
+    other = tmp_path / "other"
+    write_profile(other)
+    assert load_profile(other).judge is False

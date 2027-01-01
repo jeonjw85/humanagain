@@ -99,6 +99,7 @@ class Profile:
     sources: tuple[Source, ...]
     style: StyleStats | None
     rules: RulePack
+    judge: bool = False
 
 
 def _parse_rulepack(data: dict[str, Any]) -> RulePack:
@@ -220,6 +221,7 @@ def load_profile(profile_dir: Path) -> Profile:
         sources=_parse_sources(data["sources"]),
         style=style,
         rules=rules,
+        judge=bool(data.get("faithfulness_judge", False)),
     )
 
 

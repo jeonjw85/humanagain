@@ -123,6 +123,19 @@ def test_build_pipeline_from_env_wires_optional_judge(tmp_path, monkeypatch):
     assert pipe.deps.judge is not None
 
 
+def test_build_pipeline_from_env_enables_judge_from_profile_flag(tmp_path, monkeypatch):
+    import humanagain.pipeline as pl
+    from humanagain.controller import RewriteConfig
+
+    write_profile(tmp_path, judge=True)
+    profile = load_profile(tmp_path)
+    monkeypatch.setattr(pl, "provider_from_env", lambda env=None: FakeProvider([]))
+    monkeypatch.setattr(pl, "embedder_from_env", lambda env=None: HashingEmbedding(dim=4))
+    monkeypatch.delenv("HUMANAGAIN_FAITHFULNESS_JUDGE", raising=False)
+    pipe = pl.build_pipeline_from_env(profile, RewriteConfig())
+    assert pipe.deps.judge is not None
+
+
 def test_build_pipeline_from_env_falls_back_to_active_opencode_model(tmp_path, monkeypatch):
     import humanagain.pipeline as pl
     from humanagain.controller import RewriteConfig

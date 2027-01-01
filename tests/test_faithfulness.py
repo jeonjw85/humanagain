@@ -41,6 +41,16 @@ def test_added_named_entity_fails():
     assert not r.passed and any(f.type == "added_detail" and f.text == "Starbucks" for f in r.findings)
 
 
+def test_number_units_are_preserved_as_a_span():
+    orig = split_paragraph("응답 시간은 100ms 안에 끝났다.")
+    assert [p.text for p in orig.protected if p.kind == "number"] == ["100ms"]
+    assert check_faithfulness(orig, "응답 시간은 100ms 안에 끝났다.").passed
+    bad = check_faithfulness(orig, "응답 시간은 100s 안에 끝났다.")
+    assert not bad.passed
+    assert any(f.type == "missing_protected" and f.text == "100ms" for f in bad.findings)
+    assert any(f.type == "added_detail" and f.text == "100s" for f in bad.findings)
+
+
 def test_judge_accepts_rejects_and_handles_garbage():
     orig, rev = "원문 문장이다.", "바뀐 문장이다."
     ok = FaithfulnessJudge(FakeProvider(['{"preserved": true, "reason": "ok"}']), model="m")

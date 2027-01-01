@@ -15,6 +15,7 @@ def write_profile(
     sources: list[dict] | None = None,
     rules_yaml: str = "",
     style: dict | None = None,
+    judge: bool = False,
 ) -> Path:
     root = Path(root)
     root.mkdir(parents=True, exist_ok=True)
@@ -28,6 +29,8 @@ def write_profile(
         "aggression": aggression,
         "sources": sources,
     }
+    if judge:
+        data["faithfulness_judge"] = True
     (root / "profile.yaml").write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
     if rules_yaml:
         (root / "rules.yaml").write_text(rules_yaml, encoding="utf-8")

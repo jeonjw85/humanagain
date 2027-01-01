@@ -193,7 +193,8 @@ def build_pipeline_from_env(
     if learned is not None:
         config = replace(config, use_learned=True)
     judge = None
-    if os.environ.get("HUMANAGAIN_FAITHFULNESS_JUDGE", "").strip().lower() in ("1", "true", "yes", "on"):
+    env_judge = os.environ.get("HUMANAGAIN_FAITHFULNESS_JUDGE", "").strip().lower() in ("1", "true", "yes", "on")
+    if env_judge or profile.judge:
         judge = FaithfulnessJudge(provider, model_name)
     deps = PipelineDeps(
         provider=provider,
