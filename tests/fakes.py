@@ -14,4 +14,7 @@ class FakeProvider:
             return list(self._responses(request))
         if not self._responses:
             raise ProviderError("FakeProvider responses exhausted")
-        return list(self._responses.pop(0))
+        nxt = self._responses.pop(0)
+        if isinstance(nxt, str):
+            return [nxt]
+        return list(nxt)
