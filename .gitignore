@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.egg-info/
+dist/
+profiles/*/corpus/*
+!profiles/*/corpus/.gitkeep
+profiles/*/style.json
+profiles/*/exemplars.idx
+profiles/*/critic/
