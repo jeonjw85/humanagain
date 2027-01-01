@@ -1,5 +1,7 @@
 import math
 
+import pytest
+
 from humanagain.critic.learned import (
     FEATURE_VERSION,
     STYLOMETRIC_FEATURES,
@@ -9,7 +11,7 @@ from humanagain.critic.learned import (
     feature_names,
     load_active_critic,
 )
-from humanagain.embeddings import HashingEmbedding
+from humanagain.embeddings import EmbeddingError, HashingEmbedding
 from humanagain.learned_train import build_training_pairs, train_learned_critic
 from humanagain.profile import load_profile
 from humanagain.splitter import split_paragraph
@@ -89,6 +91,28 @@ def test_build_training_pairs_labels_and_groups(tmp_path):
     assert len(humans) == 3 and len(ais) == 7
     assert sum(1 for p in ais if p.text == "AI 응답") == 6
     assert {p.group for p in ais} == {h.group for h in humans} | {f"scratch:{i}" for i in range(3)} | {"hard:0"}
+
+
+def test_learned_critic_embedding_mismatch_raises_embedding_error(tmp_path):
+    write_profile(tmp_path)
+    profile = load_profile(tmp_path)
+    weights = (0.0,) * (len(STYLOMETRIC_FEATURES) + 4)
+    model = LearnedModel(weights=weights, bias=0.0, embedding_dim=4, active=True, metadata={"auc": 0.9})
+    critic = LearnedCritic(model, profile, HashingEmbedding(dim=8))
+    with pytest.raises(EmbeddingError):
+        critic.evaluate(split_paragraph("짧다."))
+
+
+def test_load_active_critic_rejects_old_feature_version(tmp_path):
+    write_profile(tmp_path)
+    profile = load_profile(tmp_path)
+    weights = (0.0,) * (len(STYLOMETRIC_FEATURES) + 4)
+    model = LearnedModel(
+        weights=weights, bias=0.0, embedding_dim=4, active=True,
+        metadata={"auc": 0.9, "feature_version": FEATURE_VERSION - 1},
+    )
+    model.save(tmp_path / "critic" / "model.json")
+    assert load_active_critic(profile, HashingEmbedding(dim=4)) is None
 
 
 def test_build_pipeline_from_env_uses_active_learned_critic(tmp_path, monkeypatch):

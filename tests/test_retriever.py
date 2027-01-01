@@ -1,10 +1,18 @@
 import json
 
+import pytest
+
 from humanagain.analyze import analyze_profile
 from humanagain.corpus import load_corpus
-from humanagain.embeddings import HashingEmbedding
+from humanagain.embeddings import EmbeddingError, HashingEmbedding
 from humanagain.profile import load_profile
-from humanagain.retriever import ExemplarIndex, build_exemplars, extract_exemplars
+from humanagain.retriever import (
+    Exemplar,
+    ExemplarIndex,
+    build_exemplars,
+    extract_exemplars,
+    load_or_build_index,
+)
 from tests.factories import write_corpus_file, write_profile
 
 LONG = "고양이는 창가에서 오래도록 밥을 먹고 난 뒤에 조용히 잠이 들었다. " * 3
@@ -46,3 +54,19 @@ def test_analyze_writes_exemplars_idx(tmp_path):
     assert len(lines) == 1
     row = json.loads(lines[0])
     assert set(row) == {"doc_id", "paragraph_index", "text", "vector"} and row["paragraph_index"] == 0
+
+
+def test_load_index_rejects_embedder_dim_mismatch(tmp_path):
+    write_profile(tmp_path)
+    write_corpus_file(tmp_path, "corpus/a.md", LONG)
+    analyze_profile(tmp_path)   # HashingEmbedding 기본 차원(256)
+    with pytest.raises(EmbeddingError):
+        load_or_build_index(load_profile(tmp_path), HashingEmbedding(dim=32))
+
+
+def test_exemplar_index_search_rejects_dim_mismatch():
+    emb = HashingEmbedding(dim=8)
+    ex = Exemplar("d", 0, "텍스트", (0.5, 0.5))
+    idx = ExemplarIndex([ex], emb)
+    with pytest.raises(EmbeddingError):
+        idx.search("질의")

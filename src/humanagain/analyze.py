@@ -105,5 +105,5 @@ def analyze_profile(profile_dir: Path, embedder: EmbeddingProvider | None = None
         encoding="utf-8",
     )
     embedder = embedder if embedder is not None else HashingEmbedding()
-    write_exemplars(root / "exemplars.idx", build_exemplars(docs, embedder))
+    write_exemplars(root / "exemplars.idx", build_exemplars(docs, embedder), embedder)
     return load_profile(root)

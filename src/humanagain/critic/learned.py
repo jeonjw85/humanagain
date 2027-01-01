@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from humanagain.embeddings import EmbeddingProvider
+from humanagain.embeddings import EmbeddingError, EmbeddingProvider
 from humanagain.metrics import compute_metrics
 from humanagain.models import BlockKind, CriticResult, Finding, Paragraph
 from humanagain.profile import Profile, RulePack
@@ -107,8 +107,9 @@ class LearnedCritic:
     def evaluate(self, paragraph: Paragraph, *, block_kind: BlockKind = "paragraph") -> CriticResult:
         emb = self.embedder.embed([paragraph.text])[0]
         if len(emb) != self.model.embedding_dim:
-            raise ValueError(
-                f"embedding dim mismatch: got {len(emb)}, model expects {self.model.embedding_dim}"
+            raise EmbeddingError(
+                f"learned critic 임베딩 차원 불일치(got {len(emb)}, expected {self.model.embedding_dim}); "
+                "프로파일 채점기를 다시 학습하세요"
             )
         x = stylometric_feature_vector(paragraph, self.profile.language, self.profile.rules) + [
             float(v) for v in emb
@@ -148,5 +149,7 @@ def load_active_critic(profile: Profile, embedder: EmbeddingProvider) -> Learned
         return None
     model = LearnedModel.load(path)
     if not model.active:
+        return None
+    if model.metadata.get("feature_version") != FEATURE_VERSION:
         return None
     return LearnedCritic(model, profile, embedder)

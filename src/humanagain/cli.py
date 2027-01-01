@@ -7,7 +7,7 @@ from humanagain.analyze import analyze_profile
 from humanagain.controller import RewriteConfig
 from humanagain.corpus import CorpusError
 from humanagain.critic.rule import RuleCritic
-from humanagain.embeddings import embedder_from_env
+from humanagain.embeddings import EmbeddingError, embedder_from_env
 from humanagain.evaluator import evaluate_samples, load_eval_set
 from humanagain.pipeline import build_pipeline_from_env
 from humanagain.profile import ProfileError, load_profile, resolve_profile
@@ -60,7 +60,7 @@ def main(argv: list[str] | None = None) -> int:
             pipeline = build_pipeline_from_env(profile, config)
             text = Path(args.draft).read_text(encoding="utf-8")
             report = pipeline.rewrite_text(text)
-        except (ProfileError, CorpusError, ProviderError, OSError) as exc:
+        except (ProfileError, CorpusError, ProviderError, EmbeddingError, OSError) as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 1
         if args.out:
@@ -77,7 +77,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "analyze":
         try:
             profile = analyze_profile(Path(args.profile), embedder_from_env())
-        except (ProfileError, CorpusError) as exc:
+        except (ProfileError, CorpusError, EmbeddingError) as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 1
         print(f"wrote {profile.root / 'style.json'}")
@@ -90,7 +90,7 @@ def main(argv: list[str] | None = None) -> int:
             config = RewriteConfig(candidates=args.candidates, max_rounds=args.max_rounds)
             pipeline = build_pipeline_from_env(profile, config)
             metrics = evaluate_samples(samples, pipeline, RuleCritic(profile))
-        except (ProfileError, CorpusError, ProviderError, OSError) as exc:
+        except (ProfileError, CorpusError, ProviderError, EmbeddingError, OSError, KeyError, ValueError) as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 1
         print(json.dumps(metrics.to_dict(), ensure_ascii=False, indent=2))

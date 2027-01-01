@@ -39,6 +39,22 @@ thresholds:
     assert data["final"] == clean and data["profile"] == "test"
 
 
+def test_cli_rewrite_reports_embedding_error_cleanly(tmp_path, capsys, monkeypatch):
+    from tests.factories import write_profile
+    import humanagain.cli as cli
+    from humanagain.embeddings import EmbeddingError
+
+    write_profile(tmp_path / "profile")
+    (tmp_path / "draft.md").write_text("x", encoding="utf-8")
+
+    def boom(profile, config):
+        raise EmbeddingError("embedder mismatch; re-run analyze")
+
+    monkeypatch.setattr(cli, "build_pipeline_from_env", boom)
+    rc = cli.main(["rewrite", str(tmp_path / "draft.md"), "--profile", str(tmp_path / "profile")])
+    assert rc == 1 and "embedder mismatch" in capsys.readouterr().err
+
+
 def test_rewrite_cli_missing_env_returns_1(tmp_path, capsys, monkeypatch):
     from tests.factories import write_profile
     for var in ("HUMANAGAIN_LLM_BASE_URL", "HUMANAGAIN_LLM_API_KEY", "HUMANAGAIN_LLM_MODEL"):
