@@ -94,3 +94,31 @@ def test_build_pipeline_from_env_wires_optional_judge(tmp_path, monkeypatch):
     monkeypatch.setenv("HUMANAGAIN_FAITHFULNESS_JUDGE", "1")
     pipe = pl.build_pipeline_from_env(profile, RewriteConfig())
     assert pipe.deps.judge is not None
+
+
+def test_build_pipeline_from_env_with_opencode_model(tmp_path, monkeypatch):
+    import humanagain.pipeline as pl
+    from humanagain.controller import RewriteConfig
+    from humanagain.opencode_config import ResolvedModel
+    from humanagain.providers import OpenAICompatibleProvider
+
+    write_profile(tmp_path)
+    profile = load_profile(tmp_path)
+    monkeypatch.setattr(pl, "embedder_from_env", lambda env=None: HashingEmbedding(dim=4))
+    monkeypatch.setattr(
+        pl,
+        "resolve_opencode_model",
+        lambda spec: ResolvedModel(
+            provider="lithos",
+            model="deepseek-ai/DeepSeek-V4.1-Flash-ultra",
+            base_url="https://api.example/v1",
+            api_key="sk-x",
+        ),
+    )
+    pipe = pl.build_pipeline_from_env(
+        profile, RewriteConfig(), model="lithos/deepseek-ai/DeepSeek-V4.1-Flash-ultra"
+    )
+    assert pipe.deps.model == "deepseek-ai/DeepSeek-V4.1-Flash-ultra"
+    assert isinstance(pipe.deps.provider, OpenAICompatibleProvider)
+    assert pipe.deps.provider.model == "deepseek-ai/DeepSeek-V4.1-Flash-ultra"
+    assert pipe.deps.provider.base_url == "https://api.example/v1"

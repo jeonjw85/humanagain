@@ -9,6 +9,7 @@ from humanagain.corpus import CorpusError
 from humanagain.critic.rule import RuleCritic
 from humanagain.embeddings import EmbeddingError, embedder_from_env
 from humanagain.evaluator import evaluate_samples, load_eval_set
+from humanagain.opencode_config import OpenCodeConfigError
 from humanagain.pipeline import build_pipeline_from_env
 from humanagain.profile import ProfileError, load_profile, resolve_profile
 from humanagain.providers import ProviderError
@@ -26,6 +27,7 @@ def build_parser() -> argparse.ArgumentParser:
     rewrite.add_argument("--aggression", choices=("low", "medium", "high"), default=None)
     rewrite.add_argument("--candidates", type=int, default=1)
     rewrite.add_argument("--max-rounds", type=int, default=2)
+    rewrite.add_argument("--model", default=None, help="OpenCode provider/model spec, e.g. lithos/deepseek-ai/DeepSeek-V4.1-Flash-ultra")
     rewrite.add_argument("--out")
     rewrite.add_argument("--report")
 
@@ -37,6 +39,7 @@ def build_parser() -> argparse.ArgumentParser:
     eval_cmd.add_argument("--evalset", required=True)
     eval_cmd.add_argument("--candidates", type=int, default=1)
     eval_cmd.add_argument("--max-rounds", type=int, default=2)
+    eval_cmd.add_argument("--model", default=None, help="OpenCode provider/model spec")
 
     return parser
 
@@ -57,10 +60,10 @@ def main(argv: list[str] | None = None) -> int:
                 candidates=args.candidates,
                 max_rounds=args.max_rounds,
             )
-            pipeline = build_pipeline_from_env(profile, config)
+            pipeline = build_pipeline_from_env(profile, config, model=args.model)
             text = Path(args.draft).read_text(encoding="utf-8")
             report = pipeline.rewrite_text(text)
-        except (ProfileError, CorpusError, ProviderError, EmbeddingError, OSError) as exc:
+        except (ProfileError, CorpusError, ProviderError, EmbeddingError, OpenCodeConfigError, OSError) as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 1
         if args.out:
@@ -88,9 +91,9 @@ def main(argv: list[str] | None = None) -> int:
             profile = load_profile(resolve_profile(args.profile))
             samples = load_eval_set(Path(args.evalset))
             config = RewriteConfig(candidates=args.candidates, max_rounds=args.max_rounds)
-            pipeline = build_pipeline_from_env(profile, config)
+            pipeline = build_pipeline_from_env(profile, config, model=args.model)
             metrics = evaluate_samples(samples, pipeline, RuleCritic(profile))
-        except (ProfileError, CorpusError, ProviderError, EmbeddingError, OSError, KeyError, ValueError) as exc:
+        except (ProfileError, CorpusError, ProviderError, EmbeddingError, OpenCodeConfigError, OSError, KeyError, ValueError) as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 1
         print(json.dumps(metrics.to_dict(), ensure_ascii=False, indent=2))

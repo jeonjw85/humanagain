@@ -47,7 +47,7 @@ def test_cli_rewrite_reports_embedding_error_cleanly(tmp_path, capsys, monkeypat
     write_profile(tmp_path / "profile")
     (tmp_path / "draft.md").write_text("x", encoding="utf-8")
 
-    def boom(profile, config):
+    def boom(profile, config, model=None):
         raise EmbeddingError("embedder mismatch; re-run analyze")
 
     monkeypatch.setattr(cli, "build_pipeline_from_env", boom)
@@ -63,3 +63,35 @@ def test_rewrite_cli_missing_env_returns_1(tmp_path, capsys, monkeypatch):
     (tmp_path / "draft.md").write_text("x", encoding="utf-8")
     rc = main(["rewrite", str(tmp_path / "draft.md"), "--profile", str(tmp_path / "profile")])
     assert rc == 1 and capsys.readouterr().err
+
+
+def test_rewrite_cli_passes_model_spec(tmp_path, monkeypatch, capsys):
+    from tests.factories import write_profile
+    import humanagain.cli as cli
+    from humanagain.report import Report
+
+    write_profile(tmp_path / "profile")
+    (tmp_path / "draft.md").write_text("아무 글", encoding="utf-8")
+    captured = {}
+
+    class FakePipeline:
+        def rewrite_text(self, text):
+            return Report(
+                profile="test", language="ko", mode="rewrite", config={},
+                original=text, final=text, paragraphs=[], trim_edits=[],
+                specificity_warnings=[], meta={},
+            )
+
+    def fake_build(profile, config, model=None):
+        captured["model"] = model
+        return FakePipeline()
+
+    monkeypatch.setattr(cli, "build_pipeline_from_env", fake_build)
+    rc = cli.main([
+        "rewrite", str(tmp_path / "draft.md"),
+        "--profile", str(tmp_path / "profile"),
+        "--model", "lithos/deepseek-ai/DeepSeek-V4.1-Flash-ultra",
+    ])
+    assert rc == 0
+    assert captured["model"] == "lithos/deepseek-ai/DeepSeek-V4.1-Flash-ultra"
+    assert "아무 글" in capsys.readouterr().out

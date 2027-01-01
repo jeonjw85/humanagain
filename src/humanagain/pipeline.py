@@ -9,8 +9,9 @@ from humanagain.critic.learned import load_active_critic
 from humanagain.critic.rule import RuleCritic
 from humanagain.embeddings import EmbeddingProvider, embedder_from_env
 from humanagain.models import PROSE_KINDS, Block, Document, Paragraph
+from humanagain.opencode_config import resolve_opencode_model
 from humanagain.profile import Profile
-from humanagain.providers import LLMProvider, provider_from_env
+from humanagain.providers import LLMProvider, OpenAICompatibleProvider, provider_from_env
 from humanagain.report import ParagraphReport, Report
 from humanagain.retriever import ExemplarIndex, load_or_build_index
 from humanagain.rewriter import Rewriter
@@ -123,20 +124,31 @@ class Pipeline:
         )
 
 
-def build_pipeline_from_env(profile: Profile, config: RewriteConfig) -> Pipeline:
-    provider = provider_from_env()
+def build_pipeline_from_env(
+    profile: Profile,
+    config: RewriteConfig,
+    model: str | None = None,
+) -> Pipeline:
     embedder = embedder_from_env()
-    model = os.environ.get("HUMANAGAIN_LLM_MODEL", "")
+    if model:
+        resolved = resolve_opencode_model(model)
+        provider: LLMProvider = OpenAICompatibleProvider(
+            resolved.base_url, resolved.api_key, model=resolved.model
+        )
+        model_name = resolved.model
+    else:
+        provider = provider_from_env()
+        model_name = os.environ.get("HUMANAGAIN_LLM_MODEL", "")
     learned = load_active_critic(profile, embedder)
     if learned is not None:
         config = replace(config, use_learned=True)
     judge = None
     if os.environ.get("HUMANAGAIN_FAITHFULNESS_JUDGE", "").strip().lower() in ("1", "true", "yes", "on"):
-        judge = FaithfulnessJudge(provider, model)
+        judge = FaithfulnessJudge(provider, model_name)
     deps = PipelineDeps(
         provider=provider,
         embedder=embedder,
-        model=model,
+        model=model_name,
         judge=judge,
         learned_critic=learned,
     )

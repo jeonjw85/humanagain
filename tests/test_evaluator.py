@@ -72,7 +72,7 @@ def test_eval_cli(tmp_path, monkeypatch, capsys):
     pipe, _, _ = _pipe(tmp_path, [[GOOD]])
     evalset = tmp_path / "e.jsonl"
     evalset.write_text(json.dumps({"sample_id": "s1", "human": "h", "ai_draft": AI1}, ensure_ascii=False) + "\n", encoding="utf-8")
-    monkeypatch.setattr(cli, "build_pipeline_from_env", lambda profile, config: pipe)
+    monkeypatch.setattr(cli, "build_pipeline_from_env", lambda profile, config, model=None: pipe)
     rc = cli.main(["eval", "--profile", str(tmp_path), "--evalset", str(evalset)])
     assert rc == 0
     data = json.loads(capsys.readouterr().out)
