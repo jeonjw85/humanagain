@@ -135,6 +135,32 @@ def test_ingest_urls_and_source_with_fake_fetch(tmp_path):
     assert r4.errors == 1
 
 
+def test_sitemap_index_prefers_post_sitemaps(tmp_path):
+    write_profile(tmp_path)
+    index = (
+        "<sitemapindex>"
+        "<sitemap><loc>https://x.test/post-sitemap.xml</loc></sitemap>"
+        "<sitemap><loc>https://x.test/attachment-sitemap.xml</loc></sitemap>"
+        "</sitemapindex>"
+    )
+    post_xml = "<urlset><url><loc>https://x.test/old/</loc></url></urlset>"
+    fetched = []
+
+    def fake_fetch(url):
+        fetched.append(url)
+        if url == "https://x.test/sitemap.xml":
+            return index
+        if url == "https://x.test/post-sitemap.xml":
+            return post_xml
+        if url == "https://x.test/old/":
+            return SAMPLE_HTML
+        raise OSError("404")
+
+    result = ingest_source(tmp_path, "https://x.test/sitemap.xml", license="licensed", fetch=fake_fetch)
+    assert result.written == 1
+    assert "https://x.test/attachment-sitemap.xml" not in fetched
+
+
 def test_ingest_cli_local(tmp_path, capsys):
     from humanagain.cli import main
 

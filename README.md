@@ -4,7 +4,7 @@
 
 <p align="center">
   <img alt="python" src="https://img.shields.io/badge/python-3.12%2B-3776AB?logo=python&logoColor=white">
-  <img alt="tests" src="https://img.shields.io/badge/tests-112%20passed-brightgreen">
+  <img alt="tests" src="https://img.shields.io/badge/tests-134%20passed-brightgreen">
   <img alt="status" src="https://img.shields.io/badge/status-v0.1-blue">
 </p>
 
@@ -50,15 +50,17 @@
 
 - **데이터로서의 프로파일 팩**: `profiles/<name>/`에 코퍼스, 문체 통계, 예시, 규칙, 선택적 학습 채점기 저장, `--profile`로 교체
 - **AI 이전 기준일**: 기본 `2021-12-31`, 프로파일별 설정 가능
-- **보호 구간**: 숫자, 날짜, 인용, URL, 고유명사, 부정 표현 추적, 재작성 결과와 대조
+- **코퍼스 수집**: 로컬 파일, 사이트맵, RSS/Atom 피드, 단일 URL을 `corpus/`로 가져오기, 기준일 필터와 frontmatter 자동 생성
+- **보호 구간**: 숫자와 단위(`100ms`), 날짜, 인용, URL, 고유명사, 부정 표현 추적, 재작성 결과와 대조
 - **규칙 기반 trim**: 구 단위 규칙으로 군더더기와 상투 표현 제거, 보호 구간 미변경, 삭제마다 사유 기록
 - **예시 검색**: 프로파일 코퍼스에서 현재 문단과 비슷한 실제 문단을 찾아 문체 참고로 투입
 - **강한 재작성 제약**: 사실, 수치, 이름, 인용, 주장, 화자 태도 보존 필수, 새 구체적 사실 추가 금지
-- **다중 채점기 검증**: 규칙 채점기 + 학습 human-ness 채점기 + 결정적 의미 보존 검사(+선택적 LLM 심판)
+- **문서 패스**: 중복 문단 제거, 3개 이상 반복되는 문단 시작 표현 감지 후 해당 문단에 문서 피드백 전달
+- **다중 채점기 검증**: 규칙 채점기(한국어 종결체, 영어 축약형과 수동태 비율 포함) + 학습 human-ness 채점기 + 결정적 의미 보존 검사(+선택적 LLM 심판)
 - **표적 수정 루프**: 실패 블록만 재작성, 실패 항목을 모델 피드백으로 전달, best-of-N은 hard finding 없는 후보 우선, 의미가 바뀐 후보는 롤백
-- **리포트**: 최종 글, 단어 diff, 블록별 점수, 남은 이슈, trim 로그, 구체성 경고
-- **평가 하네스**: 보류 프로파일 문서로 AI 말투 평가셋 생성, 의미 보존율, 규칙 통과율, 수정 거리 측정
-- **OpenCode 모델 해석**: `--model <provider>/<model-id>`로 OpenCode 설정의 provider 재사용, 비밀 키는 저장소로 복사하지 않음
+- **리포트**: 최종 글, 단어 diff, 블록별 점수, 남은 이슈, trim 로그, 문서 패스 로그, 구체성 경고
+- **평가 하네스**: 보류 프로파일 문서로 AI 말투 평가셋 생성, 의미 보존율, 규칙 통과율, 수정 거리 측정, 하드 네거티브 수집과 재학습
+- **OpenCode 연동**: 현재 세션 모델 자동 감지, `--model <provider>/<model-id>`로 명시 지정, 프로젝트 커맨드와 스킬 포함, 비밀 키는 저장소로 복사하지 않음
 
 ## 빠른 시작
 
@@ -86,6 +88,10 @@ export HUMANAGAIN_LLM_MODEL="your-model-id"
 
 `--model`은 OpenCode 설정 파일(전역, 프로젝트 `opencode.json(c)`, `.opencode/`, `auth.json`, `{env:VAR}` 참조, provider `env` 목록)에서 `baseURL`, API 키, 모델 id 해석, 키는 실행 시에만 읽고 출력하거나 저장하지 않음
 
+OpenCode 세션 안에서 실행하면 `--model`과 환경 변수가 없을 때 `OPENCODE_SESSION_ID`의 현재 모델 자동 감지
+
+콘솔 스크립트 `uv run humanagain ...`도 동일하게 사용 가능 (`python -m humanagain`과 같은 명령)
+
 ### 3. 코퍼스 추가 (권장)
 
 `profiles/<name>/corpus/`에 `.md` 또는 `.txt` 파일 배치, 파일 하나가 문서 하나, 앞부분 frontmatter로 기준일 필터에 쓸 연도 지정 가능
@@ -100,6 +106,18 @@ Body text
 ```
 
 코퍼스 파일은 gitignore 대상, `profile.yaml`의 각 source에 `license` 선언: `own`, `public-domain`, `permissive`, `licensed`
+
+`ingest` 명령으로 로컬 폴더, 사이트맵, RSS/Atom 피드, 단일 URL을 바로 가져오기 가능:
+
+```bash
+uv run humanagain ingest --profile profiles/ko-blog --source ./old-posts --license own
+uv run humanagain ingest --profile profiles/ko-blog --source https://blog.example/sitemap.xml --license licensed
+```
+
+- `--source`: 로컬 파일/폴더, 사이트맵 URL, 피드 URL, 페이지 URL
+- 발행일 메타데이터와 frontmatter 기준일을 읽어 cutoff 이전 글만 저장
+- `--max-items N`, `--overwrite`, `--license` 옵션, 라이선스 기본값은 프로파일 첫 source 값
+- 사이트맵 인덱스는 `post`가 들어간 하위 사이트맵을 우선 수집
 
 코퍼스 없이도 규칙과 기본값만으로 재작성 가능, 단 프로파일 통계와 예시 검색은 생략
 
@@ -175,16 +193,23 @@ sources:
 | `ko-blog` | 한국어 | 개인 에세이 | 스켈레톤, 직접 추가 |
 | `en-blog` | 영어 | 개인 에세이 | 스켈레톤, 직접 추가 |
 | `ko-note` | 한국어 | 메모(음슴체) | 스켈레톤, 직접 추가 |
+| `ko-book` | 한국어 | 도서 | 스켈레톤, 직접 추가 |
+| `ko-business` | 한국어 | 업무 | 스켈레톤, 직접 추가 |
+| `en-note` | 영어 | 메모 | 스켈레톤, 직접 추가 |
 | `ko-techblog` | 한국어 | 설명글 | 로컬 수집, licensed, git 미포함 |
+
+프로파일 `profile.yaml`의 선택 키 `faithfulness_judge: true`면 선택적 LLM 의미 보존 심판을 항상 활성화
 
 ## CLI 레퍼런스
 
 | 명령 | 용도 |
 |---|---|
 | `analyze --profile PATH` | `style.json` 계산 및 예시 인덱스 구축 |
-| `rewrite DRAFT --profile PATH` | 초안 재작성, 글 또는 JSON 리포트 출력 |
+| `rewrite DRAFT --profile PATH` | 초안 재작성, 글 또는 JSON 리포트 출력, `--review`로 수정 없이 리포트만 출력 |
 | `eval --profile PATH --evalset PATH` | 의미 보존율, 규칙 통과율, 유사도 측정 |
 | `prepare-evalset --profile PATH --out PATH` | eval 스플릿 문서로 AI 말투 평가셋 생성 |
+| `ingest --profile PATH --source SRC` | 로컬 파일, 사이트맵, 피드, URL을 코퍼스로 가져오기 |
+| `harvest-negatives --profile PATH --evalset PATH --out PATH` | 평가셋 재작성 결과를 하드 네거티브로 수집 |
 
 ### `rewrite` 옵션
 
@@ -197,12 +222,14 @@ sources:
 | `--model PROVIDER/MODEL` | 없음 | OpenCode 설정에서 모델 해석 |
 | `--out PATH` | stdout | 최종 글 파일 저장 |
 | `--report PATH` | 없음 | JSON 리포트 저장 |
+| `--report-md PATH` | 없음 | 마크다운 리포트 저장 |
+| `--review` | 꺼짐 | 수정 없이 마크다운 리포트만 출력, `--out` 미생성 |
 
 ## 채점기
 
 | 채점기 | 종류 | 검사 항목 |
 |---|---|---|
-| `rule` | 결정적 | 금지 구문, 군더더기와 hedging 비율, 접속사 반복, 문장 길이 변화, em dash 금지, 가운데 점 금지, 짧은 문장 연속 상한, 말줄임표 상한, 문장 시작 다양성, 3연 병렬 반복, 불릿 대칭, 한국어 종결체 혼용 |
+| `rule` | 결정적 | 금지 구문, 군더더기와 hedging 비율, 접속사 반복, 문장 길이 변화, em dash 금지, 가운데 점 금지, 짧은 문장 연속 상한, 말줄임표 상한, 문장 시작 다양성, 3연 병렬 반복, 불릿 대칭, 한국어 종결체 혼용, 영어 축약형과 수동태 비율 |
 | `learned` | 학습, soft | 문체 피처 + 임베딩 기반 "사람이 쓴 문단일 확률" |
 | `faithfulness` | 결정적, 선택적 LLM 심판 | 보호 구간과 부정 표현 보존, 새 숫자, 날짜, 인용, URL, 고유명사 추가 금지 |
 
@@ -214,11 +241,11 @@ sources:
 ## 평가
 
 ```bash
-uv run python -m humanagain prepare-evalset \
+uv run humanagain prepare-evalset \
   --profile profiles/ko-techblog --count 10 \
   --model <provider>/<model-id> --out evalset.jsonl
 
-uv run python -m humanagain eval \
+uv run humanagain eval \
   --profile profiles/ko-techblog --evalset evalset.jsonl \
   --model <provider>/<model-id>
 ```
@@ -242,6 +269,19 @@ uv run python -m humanagain.learned_train \
 ```
 
 프로파일의 사람 문단 + AI 생성 음성 예시로 학습, 보류 평가 AUC 0.7 미만이면 `active: false`로 저장되고 파이프라인에서 무시
+
+하드 네거티브 수집 후 재학습:
+
+```bash
+uv run humanagain harvest-negatives \
+  --profile profiles/ko-techblog --evalset evalset.jsonl \
+  --out negatives.jsonl
+
+uv run python -m humanagain.learned_train \
+  --profile profiles/ko-techblog \
+  --out profiles/ko-techblog/critic/model.json \
+  --max-positives 80 --hard-negatives negatives.jsonl
+```
 
 ## 환경 변수
 
@@ -275,14 +315,17 @@ uv run python -m humanagain.learned_train \
 - `bullet_symmetry_cv_max`가 너무 높으면 사람 목록도 걸림, `ko-techblog`는 코퍼스 분포 기준 `0.08`
 
 **모델은 어떻게 붙이나**
-- 환경 변수 3개 또는 `--model <provider>/<model-id>`로 OpenCode 설정 재사용
+- 환경 변수 3개, `--model <provider>/<model-id>`, 또는 OpenCode 세션 안에서 현재 모델 자동 감지
+
+**코퍼스는 어떻게 넣나**
+- 로컬 폴더, 사이트맵, RSS/Atom 피드, 단일 URL을 `ingest` 명령으로 가져오기, 또는 `profiles/<name>/corpus/`에 직접 복사
 
 ## 이런 용도에는 쓰지 마세요
 
 - **AI 탐지기 우회용 금지**: 목표는 사람이 자연스럽게 읽히는 글이지 분류기 통과가 아님
 - **내용을 채워주지는 않음**: 초안에 구체적 소재가 없으면 말투만 사람 같고 속은 비어 보임, 파이프라인은 이를 표시만 하고 지어내지 않음
-- **문단 단위**: 문서 전체를 아우르는 재작성 패스는 아직 없음
-- **지표는 한국어 우선**: 영어 축약형과 수동태 비율 같은 레지스터 지표는 아직 없음
+- **문서 패스는 휴리스틱**: 중복 문단 제거와 반복 문단 시작 표현 감지만 수행, 전체 글 구조를 새로 쓰지는 않음
+- **한국어 고유명사 감지는 제한적**: 결정적 검사는 ASCII 대문자 고유명사만 감지, 엄격한 검사는 `faithfulness_judge: true` 또는 환경 변수로 LLM 심판 활성화
 - **학습 채점기는 데이터 필요**: 작은 코퍼스는 설계상 AUC 게이트를 통과하지 못함
 - **코퍼스 라이선스는 사용자 책임**: licensed 코퍼스는 로컬에만 두고 커밋하지 않음
 

@@ -449,8 +449,10 @@ def ingest_source(
         locs = parse_sitemap(first)
         extra_errors = 0
         if "<sitemapindex" in head:
+            posts = [l for l in locs if "post" in l.lower()]
+            targets = posts or locs
             urls: list[str] = []
-            for loc in locs:
+            for loc in targets:
                 try:
                     urls.extend(parse_sitemap(fetch(loc)))
                 except Exception:
