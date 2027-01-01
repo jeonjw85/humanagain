@@ -28,7 +28,7 @@ def test_build_messages_contains_constraints_examples_feedback(tmp_path):
         assert c in msgs[0]["content"]
     user = msgs[1]["content"]
     for token in ("[프로파일]", "[스타일 기준]", "[금지 구문]", "[실제 예시]", "[원문]", "[수정 지시]",
-                  "실제 예시 문단입니다.", "결론적으로 초안 문단이다.", "- 문장 길이를 더 변화 있게", "11.5", "결론적으로 — 삭제"):
+                  "실제 예시 문단입니다.", "결론적으로 초안 문단이다.", "- 문장 길이를 더 변화 있게", "11.5", "결론적으로: 삭제"):
         assert token in user
     assert "목록 항목의 길이를" not in user
 

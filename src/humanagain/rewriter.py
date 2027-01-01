@@ -75,7 +75,7 @@ def _format_banned(profile: Profile) -> str:
     banned = profile.rules.banned
     if not banned:
         return "없음"
-    return "\n".join(f"- {b.pattern} — {b.hint}" for b in banned)
+    return "\n".join(f"- {b.pattern}: {b.hint}" for b in banned)
 
 
 def _format_feedback(feedback: Sequence[str]) -> str:

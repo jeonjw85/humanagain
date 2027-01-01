@@ -1,6 +1,6 @@
 # humanagain
 
-**Rewrite AI-sounding drafts in a human voice — using style profiles built from pre-2022 writing.**
+**Rewrite AI-sounding drafts in a human voice, using style profiles built from pre-2022 writing.**
 
 `humanagain` is a local CLI pipeline that takes an AI-generated (or AI-edited) draft and rewrites it to match the vocabulary, rhythm, and structure of a chosen *profile*: a Korean tech blog, a personal essay blog, an English publication, and so on.
 
@@ -31,8 +31,8 @@ It is deliberately not a single prompt. A draft travels through splitting, rule-
 
 AI-sounding text has two layers:
 
-1. **Surface tics** — stock phrases, uniform sentence lengths, symmetrical bullets, overused connectors, formulaic intros/outros. These can be measured and checked.
-2. **Voice** — rhythm, word choice, punctuation habits, how paragraphs open and end. This comes from real writing, not instructions.
+1. **Surface tics**: stock phrases, uniform sentence lengths, symmetrical bullets, overused connectors, formulaic intros/outros. These can be measured and checked.
+2. **Voice**: rhythm, word choice, punctuation habits, how paragraphs open and end. This comes from real writing, not instructions.
 
 `humanagain` attacks both: a profile pack supplies statistical targets and real example paragraphs from pre-AI human writing, while deterministic and optional learned critics verify the output. The original draft remains the source of truth for *what* is said. The profile only influences *how* it is said.
 
@@ -40,20 +40,20 @@ AI-sounding text has two layers:
 
 ## Features
 
-- **Profile packs as data** — `profiles/<name>/` holds corpus, style stats, exemplars, rules, and an optional learned critic. Swap profiles with `--profile`.
-- **Pre-AI cutoff** — default `2021-12-31`, configurable per profile.
-- **Protected spans** — numbers, dates, quotes, URLs, proper nouns, and negations are tracked and checked against rewrites.
-- **Rule-based trim** — removes filler and formulaic phrases by phrase-level rules, never touching protected spans, and logs every deletion with a reason.
-- **Exemplar retrieval (RAG)** — finds real paragraphs from the profile corpus similar to the paragraph being rewritten and passes them as style references.
-- **LLM rewriting with hard constraints** — facts, numbers, names, quotes, claims, and stance must be preserved; no new concrete details.
+- **Profile packs as data**: `profiles/<name>/` holds corpus, style stats, exemplars, rules, and an optional learned critic. Swap profiles with `--profile`.
+- **Pre-AI cutoff**: default `2021-12-31`, configurable per profile.
+- **Protected spans**: numbers, dates, quotes, URLs, proper nouns, and negations are tracked and checked against rewrites.
+- **Rule-based trim**: removes filler and formulaic phrases by phrase-level rules, never touching protected spans, and logs every deletion with a reason.
+- **Exemplar retrieval (RAG)**: finds real paragraphs from the profile corpus similar to the paragraph being rewritten and passes them as style references.
+- **LLM rewriting with hard constraints**: facts, numbers, names, quotes, claims, and stance must be preserved; no new concrete details.
 - **Multi-critic verification**
   - rule critic (banned phrases, rhythm, punctuation, list symmetry, ending consistency, specificity)
   - learned human-ness critic (logistic regression on stylometry + embeddings, AUC-gated)
   - faithfulness checks (deterministic; optional LLM judge)
-- **Targeted revision loop** — rewrites only failing paragraphs, feeds failed findings back to the model, supports best-of-N with hard-clean preference, and rolls back unfaithful candidates.
-- **Reports** — final text, word-level diff, per-paragraph scores, remaining findings, trim log, specificity warnings.
-- **Evaluation harness** — creates AI-ified eval sets from held-out profile documents and measures faithfulness, rule pass rates, and edit distance.
-- **OpenCode model resolution** — `--model <provider>/<model-id>` reuses providers already configured in OpenCode config files, without copying secrets into this repo.
+- **Targeted revision loop**: rewrites only failing paragraphs, feeds failed findings back to the model, supports best-of-N with hard-clean preference, and rolls back unfaithful candidates.
+- **Reports**: final text, word-level diff, per-paragraph scores, remaining findings, trim log, specificity warnings.
+- **Evaluation harness**: creates AI-ified eval sets from held-out profile documents and measures faithfulness, rule pass rates, and edit distance.
+- **OpenCode model resolution**: `--model <provider>/<model-id>` reuses providers already configured in OpenCode config files, without copying secrets into this repo.
 
 ---
 
@@ -107,7 +107,7 @@ uv run pytest -q
 
 ### 1. Pick a model
 
-**Option A — environment variables**
+**Option A: environment variables**
 
 ```bash
 export HUMANAGAIN_LLM_BASE_URL="https://your-endpoint/v1"
@@ -115,7 +115,7 @@ export HUMANAGAIN_LLM_API_KEY="..."
 export HUMANAGAIN_LLM_MODEL="your-model-id"
 ```
 
-**Option B — reuse an OpenCode provider**
+**Option B: reuse an OpenCode provider**
 
 ```bash
 uv run python -m humanagain rewrite draft.md \
@@ -204,9 +204,9 @@ Trains on human paragraphs from the profile plus AI-generated negatives. The mod
 | `--aggression low\|medium\|high` | profile value | Rule-trim aggressiveness |
 | `--candidates K` | `1` | Candidate rewrites per round (best-of-N) |
 | `--max-rounds N` | `2` | Maximum revision rounds per paragraph |
-| `--model PROVIDER/MODEL` | — | Resolve model from OpenCode config |
+| `--model PROVIDER/MODEL` | unset | Resolve model from OpenCode config |
 | `--out PATH` | stdout | Write final text to a file |
-| `--report PATH` | — | Write the JSON report |
+| `--report PATH` | unset | Write the JSON report |
 
 ---
 
@@ -254,8 +254,8 @@ Profile rules are layered over `rules/ko/base.yaml` or `rules/en/base.yaml`:
 
 | Profile | Language | Register | Corpus |
 |---|---|---|---|
-| `ko-blog` | Korean | personal essay | skeleton — add your own |
-| `en-blog` | English | personal essay | skeleton — add your own |
+| `ko-blog` | Korean | personal essay | skeleton; add your own |
+| `en-blog` | English | personal essay | skeleton; add your own |
 | `ko-techblog` | Korean | explainer | corpus collected locally, licensed, not in git |
 
 ---
@@ -279,9 +279,9 @@ Profile rules are layered over `rules/ko/base.yaml` or `rules/en/base.yaml`:
 
 `prepare-evalset` takes held-out (eval-split) human paragraphs and asks an LLM to rewrite them in generic AI style. `eval` then runs the pipeline on those drafts and reports:
 
-- `faithfulness_pass_rate` — share of samples with preserved facts and no rollback
-- `rule_pass_rate_before` / `rule_pass_rate_after` — block-level rule pass rate before and after rewriting
-- `similarity_mean` — token similarity between AI draft and final output (over-editing signal)
+- `faithfulness_pass_rate`: share of samples with preserved facts and no rollback
+- `rule_pass_rate_before` / `rule_pass_rate_after`: block-level rule pass rate before and after rewriting
+- `similarity_mean`: token similarity between AI draft and final output (over-editing signal)
 
 Blind human rating is still a manual step; the harness only automates the measurable signals.
 
