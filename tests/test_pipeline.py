@@ -81,3 +81,16 @@ def test_english_pipeline_trims_and_rewrites_without_false_rollback(tmp_path):
     assert not rep.paragraphs[0].rolled_back
     assert not any(f.type == "banned_phrase" for f in rep.paragraphs[0].remaining_findings)
     assert any(e.matched == "In order to" for e in rep.trim_edits)
+
+
+def test_build_pipeline_from_env_wires_optional_judge(tmp_path, monkeypatch):
+    import humanagain.pipeline as pl
+    from humanagain.controller import RewriteConfig
+
+    write_profile(tmp_path)
+    profile = load_profile(tmp_path)
+    monkeypatch.setattr(pl, "provider_from_env", lambda env=None: FakeProvider([]))
+    monkeypatch.setattr(pl, "embedder_from_env", lambda env=None: HashingEmbedding(dim=4))
+    monkeypatch.setenv("HUMANAGAIN_FAITHFULNESS_JUDGE", "1")
+    pipe = pl.build_pipeline_from_env(profile, RewriteConfig())
+    assert pipe.deps.judge is not None

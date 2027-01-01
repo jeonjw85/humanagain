@@ -43,7 +43,7 @@ def check_faithfulness(original: Paragraph, revised_text: str) -> FaithfulnessRe
             ))
 
     for p in extract_protected(revised_text):
-        if p.kind in ("number", "date", "quote", "url") and _norm(p.text) not in norm_original:
+        if p.kind in ("number", "date", "quote", "url", "entity") and _norm(p.text) not in norm_original:
             findings.append(Finding(
                 type="added_detail",
                 message=f"원문에 없는 구체적 디테일 추가: {p.text}",

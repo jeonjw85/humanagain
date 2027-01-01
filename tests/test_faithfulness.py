@@ -35,6 +35,12 @@ def test_faithful_english_rewrite_passes():
     assert check_faithfulness(orig, "Good stuff. Nice.").passed
 
 
+def test_added_named_entity_fails():
+    orig = split_paragraph("그는 어제 산책했다.")
+    r = check_faithfulness(orig, "그는 어제 Starbucks에 갔다.")
+    assert not r.passed and any(f.type == "added_detail" and f.text == "Starbucks" for f in r.findings)
+
+
 def test_judge_accepts_rejects_and_handles_garbage():
     orig, rev = "원문 문장이다.", "바뀐 문장이다."
     ok = FaithfulnessJudge(FakeProvider(['{"preserved": true, "reason": "ok"}']), model="m")

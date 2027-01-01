@@ -130,10 +130,14 @@ def build_pipeline_from_env(profile: Profile, config: RewriteConfig) -> Pipeline
     learned = load_active_critic(profile, embedder)
     if learned is not None:
         config = replace(config, use_learned=True)
+    judge = None
+    if os.environ.get("HUMANAGAIN_FAITHFULNESS_JUDGE", "").strip().lower() in ("1", "true", "yes", "on"):
+        judge = FaithfulnessJudge(provider, model)
     deps = PipelineDeps(
         provider=provider,
         embedder=embedder,
         model=model,
+        judge=judge,
         learned_critic=learned,
     )
     return Pipeline(profile, deps, config)
