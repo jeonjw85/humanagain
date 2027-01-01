@@ -91,6 +91,17 @@ def test_trim_only_mode_and_faithfulness(tmp_path):
     assert not out2.rolled_back and out2.rounds == 1
 
 
+def test_prefers_hard_clean_candidate_over_higher_scoring_hard_candidate(tmp_path):
+    profile, critic = _setup(tmp_path)
+    baseline = "또한 매우 정말 사실 기본적으로 어찌 보면 초안이다."
+    hard_only = "짧다. 이 문장은 길고 자연스럽게 이어지며 다시 길어진다. 또한 끝."
+    soft_only = "매우 정말 사실 짧다. 하나 둘 셋 넷."
+    prov = FakeProvider([[hard_only, soft_only]])
+    out = _controller(profile, critic, prov, candidates=2).process_paragraph(0, split_paragraph(baseline))
+    assert out.final == soft_only
+    assert not any(f.severity == "hard" for f in out.remaining_findings)
+
+
 def test_feedback_and_combined_score_helpers():
     r = CriticResult(critic="rule", target="p", severity="soft", passed=False, score=0.5, findings=[
         Finding(type="a", message="m1", severity="hard", hint="h1"),

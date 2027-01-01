@@ -56,6 +56,10 @@ def combined_score(rule_result: CriticResult, learned_result: CriticResult | Non
     return rule_result.score + min(learned_weight, MAX_LEARNED_WEIGHT) * learned_result.score
 
 
+def _has_hard(rule_result: CriticResult) -> bool:
+    return any(f.severity == "hard" for f in rule_result.findings)
+
+
 class Controller:
     def __init__(
         self,
@@ -146,6 +150,7 @@ class Controller:
         best_text = paragraph.text
         best_rule = baseline
         best_combined = combined_score(baseline, self._learned(paragraph, block_kind), weight)
+        best_clean = 0 if _has_hard(baseline) else 1
         current_text = paragraph.text
         current_result = baseline
         seen = {paragraph.text}
@@ -170,7 +175,7 @@ class Controller:
             if not candidates:
                 break
 
-            scored: list[tuple[float, str, Paragraph, CriticResult]] = []
+            scored: list[tuple[int, float, str, Paragraph, CriticResult]] = []
             for cand in candidates:
                 if not cand.strip():
                     continue
@@ -179,21 +184,26 @@ class Controller:
                 cand_para = split_paragraph(cand)
                 rule = self.rule_critic.evaluate(cand_para, block_kind=block_kind)
                 learned = self._learned(cand_para, block_kind)
-                scored.append((combined_score(rule, learned, weight), cand, cand_para, rule))
+                clean = 0 if _has_hard(rule) else 1
+                scored.append((clean, combined_score(rule, learned, weight), cand, cand_para, rule))
             if not scored:
                 break
 
             chosen = scored[0]
             for item in scored[1:]:
-                if item[0] > chosen[0]:
+                if (item[0], item[1]) > (chosen[0], chosen[1]):
                     chosen = item
-            score, text, _, rule = chosen
-            if score <= best_combined + 1e-9 or text in seen:
+            clean, score, text, _, rule = chosen
+            improved = (clean > best_clean) or (
+                clean == best_clean and score > best_combined + 1e-9
+            )
+            if not improved or text in seen:
                 break
 
             best_text = text
             best_rule = rule
             best_combined = score
+            best_clean = clean
             seen.add(text)
             current_text = text
             current_result = rule
