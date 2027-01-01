@@ -68,6 +68,17 @@ def test_rewrite_cli_missing_env_returns_1(tmp_path, capsys, monkeypatch):
     assert rc == 1 and capsys.readouterr().err
 
 
+def test_rewrite_cli_rejects_invalid_numeric_args(tmp_path, capsys):
+    from tests.factories import write_profile
+
+    write_profile(tmp_path / "profile")
+    (tmp_path / "draft.md").write_text("x", encoding="utf-8")
+    rc = main(["rewrite", str(tmp_path / "draft.md"), "--profile", str(tmp_path / "profile"), "--candidates", "0"])
+    assert rc == 2 and "--candidates" in capsys.readouterr().err
+    rc2 = main(["rewrite", str(tmp_path / "draft.md"), "--profile", str(tmp_path / "profile"), "--max-rounds", "-1"])
+    assert rc2 == 2 and "--max-rounds" in capsys.readouterr().err
+
+
 def test_rewrite_cli_review_and_report_md(tmp_path, monkeypatch, capsys):
     from tests.factories import write_profile
     import humanagain.cli as cli

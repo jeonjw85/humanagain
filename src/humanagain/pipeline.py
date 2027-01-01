@@ -91,11 +91,13 @@ class Pipeline:
 
         has_prose = any(p is not None for p in prepared.values())
         controller: Controller | None = None
+        exemplar_count = 0
         if has_prose:
             try:
                 index = load_or_build_index(self.profile, self.deps.embedder)
             except CorpusError:
                 index = ExemplarIndex([], self.deps.embedder)
+            exemplar_count = len(index.exemplars)
             controller = Controller(
                 rewriter=Rewriter(self.deps.provider, self.deps.model),
                 rule_critic=RuleCritic(self.profile),
@@ -158,6 +160,9 @@ class Pipeline:
                 "paragraphs": len(para_reports),
                 "passed": sum(1 for p in para_reports if p.passed),
                 "rolled_back": sum(1 for p in para_reports if p.rolled_back),
+                "exemplar_count": exemplar_count,
+                "retrieval": "exemplars" if exemplar_count else "empty",
+                "learned_critic": bool(self.config.use_learned and self.deps.learned_critic is not None),
             },
         )
 

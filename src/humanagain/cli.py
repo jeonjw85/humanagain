@@ -14,6 +14,7 @@ from humanagain.evaluator import (
     prepare_eval_set,
     write_eval_set,
 )
+from humanagain.hard_negatives import collect_hard_negatives, write_hard_negatives
 from humanagain.ingest import ingest_source
 from humanagain.opencode_config import OpenCodeConfigError
 from humanagain.pipeline import build_pipeline_from_env, resolve_provider_and_model
@@ -62,6 +63,13 @@ def build_parser() -> argparse.ArgumentParser:
     ingest.add_argument("--max-items", type=int, default=None)
     ingest.add_argument("--overwrite", action="store_true")
 
+    harvest = sub.add_parser("harvest-negatives", help="Collect pipeline outputs from an eval set as hard negatives")
+    harvest.add_argument("--profile", required=True)
+    harvest.add_argument("--evalset", required=True)
+    harvest.add_argument("--out", required=True)
+    harvest.add_argument("--model", default=None)
+    harvest.add_argument("--min-chars", type=int, default=40)
+
     return parser
 
 
@@ -71,6 +79,14 @@ def main(argv: list[str] | None = None) -> int:
         args = parser.parse_args(argv)
     except SystemExit as exc:
         return int(exc.code or 0)
+
+    if args.command in ("rewrite", "eval"):
+        if getattr(args, "candidates", 1) < 1:
+            print("error: --candidates must be >= 1", file=sys.stderr)
+            return 2
+        if getattr(args, "max_rounds", 0) < 0:
+            print("error: --max-rounds must be >= 0", file=sys.stderr)
+            return 2
 
     if args.command == "rewrite":
         try:
@@ -156,6 +172,19 @@ def main(argv: list[str] | None = None) -> int:
             f"skipped_cutoff {result.skipped_cutoff}, skipped_empty {result.skipped_empty}, "
             f"errors {result.errors}"
         )
+        return 0
+
+    if args.command == "harvest-negatives":
+        try:
+            profile = load_profile(resolve_profile(args.profile))
+            samples = load_eval_set(Path(args.evalset))
+            pipeline = build_pipeline_from_env(profile, RewriteConfig(), model=args.model)
+            texts = collect_hard_negatives(samples, pipeline, min_chars=args.min_chars)
+            write_hard_negatives(Path(args.out), texts)
+        except (ProfileError, CorpusError, ProviderError, EmbeddingError, OpenCodeConfigError, OSError, ValueError) as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+        print(f"wrote {args.out} ({len(texts)} hard negatives)")
         return 0
 
     parser.print_help()

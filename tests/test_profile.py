@@ -60,3 +60,25 @@ def test_faithfulness_judge_profile_flag(tmp_path):
     other = tmp_path / "other"
     write_profile(other)
     assert load_profile(other).judge is False
+
+
+def test_invalid_rule_yaml_raises_profile_error(tmp_path):
+    bad_regex = tmp_path / "bad_regex"
+    write_profile(bad_regex, rules_yaml='banned:\n  - pattern: "("\n    severity: hard\n')
+    with pytest.raises(ProfileError):
+        load_profile(bad_regex)
+
+    null_threshold = tmp_path / "null_threshold"
+    write_profile(null_threshold, rules_yaml="thresholds:\n  em_dash_max_count: null\n")
+    with pytest.raises(ProfileError):
+        load_profile(null_threshold)
+
+    missing_pattern = tmp_path / "missing_pattern"
+    write_profile(missing_pattern, rules_yaml="banned:\n  - hint: x\n")
+    with pytest.raises(ProfileError):
+        load_profile(missing_pattern)
+
+    bad_trim = tmp_path / "bad_trim"
+    write_profile(bad_trim, rules_yaml="trim:\n  - pattern: '[unclosed'\n")
+    with pytest.raises(ProfileError):
+        load_profile(bad_trim)

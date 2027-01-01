@@ -1,3 +1,4 @@
+import re
 from dataclasses import dataclass, field, fields, replace
 from datetime import date
 from pathlib import Path
@@ -10,6 +11,12 @@ from humanagain.models import Severity
 RULES_DIR = Path(__file__).resolve().parents[2] / "rules"
 LICENSES = ("own", "public-domain", "permissive", "licensed")
 AGGRESSIONS = ("low", "medium", "high")
+_OPTIONAL_THRESHOLDS = {"sentence_len_stdev_min", "filler_ratio_max", "hedge_ratio_max", "opener_diversity_min"}
+_INT_THRESHOLDS = {
+    "em_dash_max_count", "ellipsis_max_count", "connector_repeat_max", "tricolon_max_count",
+    "ending_mix_min_each", "middle_dot_max_count", "short_sentence_run_max",
+}
+_FLOAT_THRESHOLDS = {"bullet_symmetry_cv_max"}
 
 
 class ProfileError(ValueError):
@@ -102,35 +109,80 @@ class Profile:
     judge: bool = False
 
 
+def _check_pattern(pattern: Any, context: str) -> None:
+    if not isinstance(pattern, str) or not pattern:
+        raise ProfileError(f"{context}: pattern must be a non-empty string")
+    try:
+        re.compile(pattern)
+    except re.error as exc:
+        raise ProfileError(f"{context}: invalid regex {pattern!r}: {exc}") from exc
+
+
+def _validate_thresholds(th_data: dict[str, Any]) -> None:
+    for key, value in th_data.items():
+        if key not in _INT_THRESHOLDS and key not in _FLOAT_THRESHOLDS and key not in _OPTIONAL_THRESHOLDS:
+            continue
+        if value is None:
+            if key not in _OPTIONAL_THRESHOLDS:
+                raise ProfileError(f"thresholds.{key} cannot be null")
+            continue
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise ProfileError(f"thresholds.{key} must be a number")
+        if key in _INT_THRESHOLDS and not isinstance(value, int):
+            raise ProfileError(f"thresholds.{key} must be an integer")
+
+
 def _parse_rulepack(data: dict[str, Any]) -> RulePack:
-    banned = tuple(
-        BannedRule(
+    banned_list: list[BannedRule] = []
+    for b in (data.get("banned") or []):
+        if not isinstance(b, dict):
+            raise ProfileError("banned: each entry must be a mapping")
+        _check_pattern(b.get("pattern"), "banned")
+        severity = b.get("severity", "soft")
+        if severity not in ("hard", "soft", "info"):
+            raise ProfileError(f"banned: invalid severity {severity!r}")
+        try:
+            max_count = int(b.get("max_count", 0))
+        except (TypeError, ValueError) as exc:
+            raise ProfileError("banned: max_count must be an integer") from exc
+        banned_list.append(BannedRule(
             pattern=b["pattern"],
-            hint=b.get("hint", ""),
-            severity=b.get("severity", "soft"),
-            max_count=int(b.get("max_count", 0)),
-        )
-        for b in (data.get("banned") or [])
-    )
-    trim = tuple(
-        TrimRule(
+            hint=str(b.get("hint", "")),
+            severity=severity,
+            max_count=max_count,
+        ))
+    trim_list: list[TrimRule] = []
+    for t in (data.get("trim") or []):
+        if not isinstance(t, dict):
+            raise ProfileError("trim: each entry must be a mapping")
+        _check_pattern(t.get("pattern"), "trim")
+        aggression = t.get("aggression", "medium")
+        if aggression not in AGGRESSIONS:
+            raise ProfileError(f"trim: invalid aggression {aggression!r}")
+        trim_list.append(TrimRule(
             pattern=t["pattern"],
-            replacement=t.get("replacement", ""),
-            aggression=t.get("aggression", "medium"),
-            reason=t.get("reason", ""),
-        )
-        for t in (data.get("trim") or [])
-    )
+            replacement=str(t.get("replacement", "")),
+            aggression=aggression,
+            reason=str(t.get("reason", "")),
+        ))
+    groups: dict[str, tuple[str, ...]] = {}
+    for key in ("fillers", "hedges", "connectors"):
+        values = tuple(data.get(key) or ())
+        for pattern in values:
+            _check_pattern(pattern, key)
+        groups[key] = values
+    endings = tuple(str(e) for e in (data.get("endings") or ()))
     th_names = {f.name for f in fields(Thresholds)}
     th_data = {k: v for k, v in (data.get("thresholds") or {}).items() if k in th_names}
+    _validate_thresholds(th_data)
     return RulePack(
-        banned=banned,
-        fillers=tuple(data.get("fillers") or ()),
-        hedges=tuple(data.get("hedges") or ()),
-        connectors=tuple(data.get("connectors") or ()),
-        endings=tuple(data.get("endings") or ()),
+        banned=tuple(banned_list),
+        fillers=groups["fillers"],
+        hedges=groups["hedges"],
+        connectors=groups["connectors"],
+        endings=endings,
         thresholds=Thresholds(**th_data),
-        trim=trim,
+        trim=tuple(trim_list),
     )
 
 
@@ -146,6 +198,7 @@ def _merge_rules(base: RulePack, over: dict[str, Any]) -> RulePack:
     extra = _parse_rulepack(over)
     th_names = {f.name for f in fields(Thresholds)}
     th_over = {k: v for k, v in (over.get("thresholds") or {}).items() if k in th_names}
+    _validate_thresholds(th_over)
     return RulePack(
         banned=base.banned + extra.banned,
         fillers=tuple(over["fillers"]) if "fillers" in over else base.fillers,

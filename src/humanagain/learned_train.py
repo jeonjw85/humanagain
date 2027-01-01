@@ -13,6 +13,7 @@ from humanagain.critic.learned import (
     feature_names,
 )
 from humanagain.embeddings import EmbeddingProvider, embedder_from_env
+from humanagain.hard_negatives import load_hard_negatives
 from humanagain.profile import Profile, load_profile
 from humanagain.providers import LLMProvider, LLMRequest, provider_from_env
 from humanagain.retriever import MIN_EXEMPLAR_CHARS
@@ -164,6 +165,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--generator-model", default=None)
     parser.add_argument("--min-auc", type=float, default=MIN_AUC)
     parser.add_argument("--max-positives", type=int, default=200)
+    parser.add_argument("--hard-negatives", default=None, help="JSONL file of rewriter outputs to add as label 0")
     args = parser.parse_args(argv)
     profile = load_profile(Path(args.profile))
     from humanagain.pipeline import resolve_provider_and_model
@@ -173,6 +175,7 @@ def main(argv: list[str] | None = None) -> int:
     if not generator:
         parser.error("--generator-model is required when --model is not given")
     embedder = embedder_from_env()
+    hard = load_hard_negatives(Path(args.hard_negatives)) if args.hard_negatives else []
     model = train_learned_critic(
         profile,
         provider,
@@ -181,6 +184,7 @@ def main(argv: list[str] | None = None) -> int:
         Path(args.out),
         min_auc=args.min_auc,
         max_positives=args.max_positives,
+        hard_negatives=hard,
     )
     print(f"auc={model.metadata.get('auc')} active={model.active}")
     return 0

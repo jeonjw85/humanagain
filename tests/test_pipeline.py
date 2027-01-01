@@ -39,6 +39,7 @@ def test_rewrites_prose_keeps_non_prose_and_reports(tmp_path):
     assert [p.block_index for p in rep.paragraphs] == [0, 1]      # 제목(통과·스킵) + 문단(재작성)
     assert rep.paragraphs[0].rounds == 0 and rep.paragraphs[1].passed and not rep.paragraphs[1].rolled_back
     assert len(prov.requests) == 1 and rep.meta["model"] == "m"
+    assert rep.meta["retrieval"] == "empty" and rep.meta["exemplar_count"] == 0
 
 
 def test_rule_trim_runs_before_rewrite_and_is_logged(tmp_path):

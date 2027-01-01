@@ -40,6 +40,8 @@ class ParagraphOutcome:
 
 
 def feedback_from(result: CriticResult, limit: int = 5) -> list[str]:
+    if limit <= 0:
+        return []
     lines: list[str] = []
     for f in result.findings:
         if f.severity not in ("hard", "soft"):

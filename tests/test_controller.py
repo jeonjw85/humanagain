@@ -121,6 +121,7 @@ def test_feedback_and_combined_score_helpers():
         Finding(type="c", message="m3", severity="info"),
     ])
     assert feedback_from(r, limit=1) == ["m1 (h1)"]
+    assert feedback_from(r, limit=0) == []
     assert feedback_from(r) == ["m1 (h1)", "m2"]
     lr = CriticResult(critic="learned", target="p", severity="info", passed=True, score=1.0)
     assert combined_score(r, lr, 0.9) == pytest.approx(0.75)
