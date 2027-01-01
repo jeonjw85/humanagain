@@ -7,6 +7,43 @@ def test_help_lists_commands(capsys):
     assert "rewrite" in out and "analyze" in out
 
 
-def test_stub_commands_return_2(capsys):
-    assert main(["rewrite", "--profile", "x"]) == 2
-    assert "not implemented" in capsys.readouterr().err
+def test_rewrite_cli_end_to_end(tmp_path, monkeypatch, capsys):
+    from tests.factories import write_profile
+    import json
+
+    write_profile(tmp_path / "profile", rules_yaml="""
+banned:
+  - pattern: "또한"
+    hint: "삭제"
+    severity: hard
+    max_count: 0
+thresholds:
+  sentence_len_stdev_min: 0.5
+""")
+    (tmp_path / "draft.md").write_text("또한 초안 문단이다.", encoding="utf-8")
+    clean = "짧다. 이 문장은 길고 자연스럽게 이어지며 다시 길어진다. 끝."
+
+    class _P:
+        def complete(self, request):
+            return [clean]
+
+    import humanagain.pipeline as pl
+    from humanagain.embeddings import HashingEmbedding
+    monkeypatch.setattr(pl, "provider_from_env", lambda env=None: _P())
+    monkeypatch.setattr(pl, "embedder_from_env", lambda env=None: HashingEmbedding(dim=16))
+    out, rep = tmp_path / "out.md", tmp_path / "report.json"
+    rc = main(["rewrite", str(tmp_path / "draft.md"), "--profile", str(tmp_path / "profile"), "--out", str(out), "--report", str(rep)])
+    assert rc == 0
+    assert out.read_text(encoding="utf-8").strip() == clean
+    data = json.loads(rep.read_text(encoding="utf-8"))
+    assert data["final"] == clean and data["profile"] == "test"
+
+
+def test_rewrite_cli_missing_env_returns_1(tmp_path, capsys, monkeypatch):
+    from tests.factories import write_profile
+    for var in ("HUMANAGAIN_LLM_BASE_URL", "HUMANAGAIN_LLM_API_KEY", "HUMANAGAIN_LLM_MODEL"):
+        monkeypatch.delenv(var, raising=False)
+    write_profile(tmp_path / "profile")
+    (tmp_path / "draft.md").write_text("x", encoding="utf-8")
+    rc = main(["rewrite", str(tmp_path / "draft.md"), "--profile", str(tmp_path / "profile")])
+    assert rc == 1 and capsys.readouterr().err

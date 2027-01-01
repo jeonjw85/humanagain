@@ -1,11 +1,16 @@
 import argparse
+import json
 import sys
 from pathlib import Path
 
 from humanagain.analyze import analyze_profile
+from humanagain.controller import RewriteConfig
 from humanagain.corpus import CorpusError
 from humanagain.embeddings import embedder_from_env
-from humanagain.profile import ProfileError
+from humanagain.pipeline import build_pipeline_from_env
+from humanagain.profile import ProfileError, load_profile, resolve_profile
+from humanagain.providers import ProviderError
+from humanagain.report import report_to_dict
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -13,8 +18,14 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command")
 
     rewrite = sub.add_parser("rewrite", help="Rewrite a draft using a profile")
-    rewrite.add_argument("draft", nargs="?")
+    rewrite.add_argument("draft")
     rewrite.add_argument("--profile", required=True)
+    rewrite.add_argument("--mode", choices=("rewrite", "trim-only"), default="rewrite")
+    rewrite.add_argument("--aggression", choices=("low", "medium", "high"), default=None)
+    rewrite.add_argument("--candidates", type=int, default=1)
+    rewrite.add_argument("--max-rounds", type=int, default=2)
+    rewrite.add_argument("--out")
+    rewrite.add_argument("--report")
 
     analyze = sub.add_parser("analyze", help="Analyze a profile corpus")
     analyze.add_argument("--profile", required=True)
@@ -30,8 +41,31 @@ def main(argv: list[str] | None = None) -> int:
         return int(exc.code or 0)
 
     if args.command == "rewrite":
-        print("not implemented", file=sys.stderr)
-        return 2
+        try:
+            profile = load_profile(resolve_profile(args.profile))
+            config = RewriteConfig(
+                mode=args.mode,
+                aggression=args.aggression,
+                candidates=args.candidates,
+                max_rounds=args.max_rounds,
+            )
+            pipeline = build_pipeline_from_env(profile, config)
+            text = Path(args.draft).read_text(encoding="utf-8")
+            report = pipeline.rewrite_text(text)
+        except (ProfileError, CorpusError, ProviderError, OSError) as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+        if args.out:
+            Path(args.out).write_text(report.final + "\n", encoding="utf-8")
+        else:
+            print(report.final)
+        if args.report:
+            Path(args.report).write_text(
+                json.dumps(report_to_dict(report), ensure_ascii=False, indent=2),
+                encoding="utf-8",
+            )
+        return 0
+
     if args.command == "analyze":
         try:
             profile = analyze_profile(Path(args.profile), embedder_from_env())
@@ -40,5 +74,6 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         print(f"wrote {profile.root / 'style.json'}")
         return 0
+
     parser.print_help()
     return 0
