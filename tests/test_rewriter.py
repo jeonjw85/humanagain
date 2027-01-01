@@ -60,3 +60,26 @@ def test_trim_only_prompt_is_delete_only(tmp_path):
     sent = prov.requests[0]
     assert sent.n == 1
     assert "삭제만 허용" in sent.messages[0]["content"]
+
+
+def test_rewrite_falls_back_to_sequential_calls_when_n_gt_1_unsupported(tmp_path):
+    from humanagain.providers import ProviderError
+
+    p = _profile(tmp_path)
+
+    class N1OnlyProvider:
+        def __init__(self):
+            self.requests = []
+
+        def complete(self, request):
+            self.requests.append(request)
+            if request.n != 1:
+                raise ProviderError("n must be 1")
+            return [f"결과 {len(self.requests)}"]
+
+    prov = N1OnlyProvider()
+    rw = Rewriter(prov, model="m1")
+    req = RewriteRequest(paragraph=split_paragraph("원문"), block_kind="paragraph", profile=p, candidates=3)
+    out = rw.rewrite(req)
+    assert out == ["결과 2", "결과 3", "결과 4"]
+    assert [r.n for r in prov.requests] == [3, 1, 1, 1]

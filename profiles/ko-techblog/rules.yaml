@@ -1,0 +1,13 @@
+thresholds:
+  em_dash_max_count: 1
+  ellipsis_max_count: 2
+  filler_ratio_max: 0.015
+trim:
+  - pattern: "사실\\s+"
+    replacement: ""
+    aggression: medium
+    reason: "군더더기 부사 '사실'"
+  - pattern: "기본적으로\\s+"
+    replacement: ""
+    aggression: medium
+    reason: "군더더기 부사 '기본적으로'"

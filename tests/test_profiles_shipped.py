@@ -20,3 +20,10 @@ def test_en_blog_profile_loads():
     assert p.name == "en-blog" and p.language == "en"
     assert any(t.pattern == "\\bactually\\s+" for t in p.rules.trim)
     assert any("delve" in b.pattern for b in p.rules.banned)
+
+
+def test_ko_techblog_profile_loads():
+    p = load_profile(ROOT / "profiles" / "ko-techblog")
+    assert p.name == "ko-techblog" and p.language == "ko" and p.register == "explainer"
+    assert p.sources[0].license == "licensed"
+    assert p.cutoff == date(2021, 12, 31)

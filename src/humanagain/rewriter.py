@@ -1,10 +1,10 @@
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Sequence
 
 from humanagain.models import BlockKind, Paragraph
 from humanagain.profile import Profile
-from humanagain.providers import LLMProvider, LLMRequest
+from humanagain.providers import LLMProvider, LLMRequest, ProviderError
 from humanagain.retriever import Exemplar
 
 HARD_CONSTRAINTS: tuple[str, ...] = (
@@ -130,7 +130,20 @@ class Rewriter:
             temperature=self.temperature,
             n=req.candidates,
         )
-        results = self.provider.complete(request)
+        if req.candidates <= 1:
+            results = self.provider.complete(request)
+        else:
+            try:
+                results = self.provider.complete(request)
+            except ProviderError:
+                # Some OpenAI-compatible providers only accept n=1; call sequentially.
+                results = []
+                single = replace(request, n=1)
+                for _ in range(req.candidates):
+                    try:
+                        results.extend(self.provider.complete(single))
+                    except ProviderError:
+                        break
         cleaned = [r.strip() for r in results if isinstance(r, str) and r.strip()]
         return cleaned
 

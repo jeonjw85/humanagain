@@ -7,4 +7,5 @@ profiles/*/corpus/*
 !profiles/*/corpus/.gitkeep
 profiles/*/style.json
 profiles/*/exemplars.idx
+profiles/*/exemplars.meta.json
 profiles/*/critic/

@@ -1,0 +1,9 @@
+name: ko-techblog
+language: ko
+register: explainer
+cutoff: 2021-12-31
+aggression: medium
+sources:
+  - path: "corpus/**/*"
+    license: licensed
+    years: [2016, 2021]
