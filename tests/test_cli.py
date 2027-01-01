@@ -8,5 +8,5 @@ def test_help_lists_commands(capsys):
 
 
 def test_stub_commands_return_2(capsys):
-    assert main(["analyze", "--profile", "x"]) == 2
+    assert main(["rewrite", "--profile", "x"]) == 2
     assert "not implemented" in capsys.readouterr().err

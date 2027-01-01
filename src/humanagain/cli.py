@@ -1,5 +1,10 @@
 import argparse
 import sys
+from pathlib import Path
+
+from humanagain.analyze import analyze_profile
+from humanagain.corpus import CorpusError
+from humanagain.profile import ProfileError
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -27,7 +32,12 @@ def main(argv: list[str] | None = None) -> int:
         print("not implemented", file=sys.stderr)
         return 2
     if args.command == "analyze":
-        print("not implemented", file=sys.stderr)
-        return 2
+        try:
+            profile = analyze_profile(Path(args.profile))
+        except (ProfileError, CorpusError) as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+        print(f"wrote {profile.root / 'style.json'}")
+        return 0
     parser.print_help()
     return 0
