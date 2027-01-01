@@ -264,7 +264,7 @@ Profile rules are layered over `rules/ko/base.yaml` or `rules/en/base.yaml`:
 
 | Critic | Kind | What it checks |
 |---|---|---|
-| `rule` | deterministic | banned phrases, filler/hedge ratio, connector repetition, sentence-length variation, em dash / ellipsis caps, opener diversity, tricolon repetition, bullet symmetry, Korean ending mixing |
+| `rule` | deterministic | banned phrases, filler/hedge ratio, connector repetition, sentence-length variation, em dash ban / ellipsis caps, opener diversity, tricolon repetition, bullet symmetry, Korean ending mixing |
 | `learned` | trained, soft | probability that a paragraph reads human, from stylometric features + embeddings |
 | `faithfulness` | deterministic + optional LLM judge | protected spans preserved, negations preserved, no new numbers/dates/quotes/URLs/entities |
 

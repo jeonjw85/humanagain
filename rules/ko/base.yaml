@@ -16,7 +16,7 @@ hedges: ["어쩌면", "다소", "아마도"]
 connectors: ["또한", "따라서", "그러므로", "게다가", "뿐만 아니라"]
 endings: ["니다", "해요", "아요", "어요", "한다", "이다", "는다"]
 thresholds:
-  em_dash_max_count: 1
+  em_dash_max_count: 0
   ellipsis_max_count: 1
   connector_repeat_max: 2
   bullet_symmetry_cv_max: 0.25

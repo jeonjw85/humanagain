@@ -45,6 +45,13 @@ def test_style_baseline_used_when_threshold_none(tmp_path):
     assert f.expected == (3.0, None)
 
 
+def test_em_dash_is_rejected_by_default(tmp_path):
+    c = _critic(tmp_path)
+    r = c.evaluate(split_paragraph("이것은 테스트다 — 하지만 대시가 들어 있다. 그리고 문장은 조금 더 길어진다."))
+    assert not r.passed
+    assert any(f.type == "em_dash" for f in r.findings)
+
+
 def test_ending_mix_and_specificity_info(tmp_path):
     c = _critic(tmp_path)
     text = "이것은 좋습니다. 저것은 좋아요. 그것도 좋아요. 모두 좋습니다."

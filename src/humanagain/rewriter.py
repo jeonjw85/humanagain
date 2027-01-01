@@ -16,6 +16,7 @@ HARD_CONSTRAINTS: tuple[str, ...] = (
 SYSTEM_PROMPT = (
     "너는 한국어·영어 글의 문체를 다듬는 편집자다. 아래 제약을 반드시 지킨다.\n"
     + "\n".join(HARD_CONSTRAINTS)
+    + "\n대시(—, –)는 쓰지 마라. 대신 문장을 나누거나 쉼표·콜론을 사용하라."
 )
 
 TRIM_SYSTEM_PROMPT = (

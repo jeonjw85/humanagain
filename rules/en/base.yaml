@@ -20,7 +20,7 @@ hedges: ["\\bperhaps\\b", "\\bsomewhat\\b", "\\barguably\\b"]
 connectors: ["\\bmoreover\\b", "\\bfurthermore\\b", "\\badditionally\\b", "\\bhowever\\b"]
 endings: []
 thresholds:
-  em_dash_max_count: 1
+  em_dash_max_count: 0
   ellipsis_max_count: 1
   connector_repeat_max: 2
   bullet_symmetry_cv_max: 0.25

@@ -11,6 +11,7 @@ def test_ko_blog_profile_loads():
     assert p.name == "ko-blog" and p.language == "ko" and p.register == "personal-essay"
     assert p.cutoff == date(2021, 12, 31) and p.aggression == "medium"
     assert p.sources[0].license == "own"
+    assert p.rules.thresholds.em_dash_max_count == 0
     assert p.rules.thresholds.filler_ratio_max == 0.015
     assert any(t.pattern == "사실\\s+" for t in p.rules.trim)
 
@@ -18,6 +19,7 @@ def test_ko_blog_profile_loads():
 def test_en_blog_profile_loads():
     p = load_profile(ROOT / "profiles" / "en-blog")
     assert p.name == "en-blog" and p.language == "en"
+    assert p.rules.thresholds.em_dash_max_count == 0
     assert any(t.pattern == "\\bactually\\s+" for t in p.rules.trim)
     assert any("delve" in b.pattern for b in p.rules.banned)
 
@@ -27,4 +29,5 @@ def test_ko_techblog_profile_loads():
     assert p.name == "ko-techblog" and p.language == "ko" and p.register == "explainer"
     assert p.sources[0].license == "licensed"
     assert p.cutoff == date(2021, 12, 31)
+    assert p.rules.thresholds.em_dash_max_count == 0
     assert p.rules.thresholds.bullet_symmetry_cv_max == 0.08
