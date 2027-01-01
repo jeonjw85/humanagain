@@ -91,6 +91,18 @@ def test_trim_only_mode_and_faithfulness(tmp_path):
     assert not out2.rolled_back and out2.rounds == 1
 
 
+def test_extra_feedback_triggers_rewrite_even_when_baseline_passes(tmp_path):
+    profile, critic = _setup(tmp_path)
+    alt = "우리는 천천히 걸었다. 그러다 오래된 골목에서 멈춰 서서 한참을 바라보았다."
+    prov = FakeProvider([[alt]])
+    out = _controller(profile, critic, prov).process_paragraph(
+        0, split_paragraph(GOOD),
+        extra_feedback=("문단 시작 표현이 반복됩니다: '짧다'",),
+    )
+    assert out.final == alt and out.passed and out.rounds == 1 and not out.rolled_back
+    assert "문단 시작 표현이 반복됩니다" in prov.requests[0].messages[1]["content"]
+
+
 def test_prefers_hard_clean_candidate_over_higher_scoring_hard_candidate(tmp_path):
     profile, critic = _setup(tmp_path)
     baseline = "또한 매우 정말 사실 기본적으로 어찌 보면 초안이다."

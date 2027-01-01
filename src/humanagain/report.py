@@ -1,5 +1,5 @@
 import difflib
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from typing import Any, Literal
 
 from humanagain.models import Finding
@@ -39,6 +39,7 @@ class Report:
     trim_edits: list[TrimEdit]
     specificity_warnings: list[str]
     meta: dict[str, Any]
+    document_notes: list[str] = field(default_factory=list)
 
 
 def word_diff(original: str, final: str) -> list[DiffOp]:
@@ -113,6 +114,12 @@ def render_report_markdown(report: Report) -> str:
     lines += ["", "## specificity 경고", ""]
     if report.specificity_warnings:
         lines.extend(f"- {w}" for w in report.specificity_warnings)
+    else:
+        lines.append("없음")
+
+    lines += ["", "## 문서 패스", ""]
+    if report.document_notes:
+        lines.extend(f"- {n}" for n in report.document_notes)
     else:
         lines.append("없음")
 

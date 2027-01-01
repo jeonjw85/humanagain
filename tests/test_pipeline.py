@@ -70,6 +70,33 @@ def test_unfaithful_paragraph_rolls_back_others_continue(tmp_path):
     assert not rep.paragraphs[1].rolled_back and rep.paragraphs[1].final == GOOD
 
 
+def test_pipeline_removes_duplicate_paragraphs_and_notes(tmp_path):
+    pipe, prov = _pipe(tmp_path, [])
+    para = "짧다. 이 문장은 길고 자연스럽게 이어지며 다시 길어진다."
+    rep = pipe.rewrite_text(para + "\n\n" + para)
+    assert rep.final.count("짧다.") == 1
+    assert any("중복 문단 제거" in note for note in rep.document_notes)
+    assert prov.requests == []
+
+
+def test_pipeline_flags_repeated_paragraph_openers(tmp_path):
+    write_profile(tmp_path, rules_yaml="thresholds:\n  sentence_len_stdev_min: 0.5\n")
+    profile = load_profile(tmp_path)
+    draft = "\n\n".join([
+        "짧다. 이 문장은 길고 자연스럽게 이어지며 다시 길어진다.",
+        "짧다. 오늘은 날씨가 좋아서 공원을 한 바퀴 천천히 걸었다.",
+        "짧다. 어제는 친구와 오랜만에 저녁을 먹으며 많은 이야기를 나누었다.",
+    ])
+    alt = "우리는 천천히 걸었다. 그러다 오래된 골목에서 멈춰 서서 한참을 바라보았다."
+    prov = FakeProvider([[alt], [alt], [alt]])
+    pipe = Pipeline(profile, PipelineDeps(provider=prov, embedder=HashingEmbedding(dim=32), model="m"))
+    rep = pipe.rewrite_text(draft)
+    assert any("문단 시작 표현이 반복됩니다" in note for note in rep.document_notes)
+    assert len(prov.requests) == 3
+    assert all("문단 시작 표현이 반복됩니다" in r.messages[1]["content"] for r in prov.requests)
+    assert all(p.final == alt for p in rep.paragraphs)
+
+
 def test_english_pipeline_trims_and_rewrites_without_false_rollback(tmp_path):
     write_profile(tmp_path, language="en", rules_yaml="thresholds:\n  sentence_len_stdev_min: 0.5\n")
     profile = load_profile(tmp_path)

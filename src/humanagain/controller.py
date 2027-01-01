@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import Literal
+from typing import Literal, Sequence
 
 from humanagain.critic.base import Critic
 from humanagain.critic.faithfulness import FaithfulnessJudge, check_faithfulness
@@ -98,10 +98,11 @@ class Controller:
         paragraph: Paragraph,
         *,
         block_kind: BlockKind = "paragraph",
+        extra_feedback: Sequence[str] = (),
     ) -> ParagraphOutcome:
         baseline = self.rule_critic.evaluate(paragraph, block_kind=block_kind)
 
-        if self.config.mode == "rewrite" and baseline.passed:
+        if self.config.mode == "rewrite" and baseline.passed and not extra_feedback:
             return ParagraphOutcome(
                 block_index=block_index,
                 input_text=paragraph.text,
@@ -158,7 +159,10 @@ class Controller:
 
         for _ in range(self.config.max_rounds):
             attempts += 1
-            feedback = feedback_from(current_result, self.config.max_feedback_items)
+            feedback = (
+                list(extra_feedback)
+                + feedback_from(current_result, self.config.max_feedback_items)
+            )[: self.config.max_feedback_items]
             exemplars = tuple(self.index.search(current_text)) if self.index is not None else ()
             req = RewriteRequest(
                 paragraph=split_paragraph(current_text),
@@ -197,7 +201,13 @@ class Controller:
             improved = (clean > best_clean) or (
                 clean == best_clean and score > best_combined + 1e-9
             )
-            if not improved or text in seen:
+            changed_for_doc = (
+                bool(extra_feedback)
+                and clean == best_clean
+                and score >= best_combined - 1e-9
+                and text != best_text
+            )
+            if not (improved or changed_for_doc) or text in seen:
                 break
 
             best_text = text

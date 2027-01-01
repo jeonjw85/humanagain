@@ -43,10 +43,39 @@ class Pipeline:
         doc = split_document(text)
         aggression = self.config.aggression or self.profile.aggression
 
-        prepared: list[Paragraph | None] = []
+        doc_notes: list[str] = []
+        seen_paras: dict[str, int] = {}
+        items: list[tuple[int, Block]] = []
+        for idx, block in enumerate(doc.blocks):
+            if block.kind == "paragraph":
+                norm = " ".join(block.text.split())
+                if norm in seen_paras:
+                    doc_notes.append(
+                        f"block {idx}: 중복 문단 제거 (block {seen_paras[norm]}와 동일)"
+                    )
+                    continue
+                seen_paras[norm] = idx
+            items.append((idx, block))
+
+        openers: dict[str, list[int]] = {}
+        for idx, block in items:
+            if block.kind == "paragraph" and block.paragraph and block.paragraph.sentences:
+                tokens = block.paragraph.sentences[0].text.split()
+                token = tokens[0].lower().strip(".,!?…\"'()[]{}") if tokens else ""
+                if token:
+                    openers.setdefault(token, []).append(idx)
+        doc_feedback: dict[int, list[str]] = {}
+        for token, block_idxs in openers.items():
+            if len(block_idxs) >= 3:
+                note = f"문단 시작 표현이 반복됩니다: '{token}' ({len(block_idxs)}개 문단)"
+                doc_notes.append(note)
+                for i in block_idxs:
+                    doc_feedback.setdefault(i, []).append(note)
+
+        prepared: dict[int, Paragraph | None] = {}
         trim_by_block: dict[int, list[TrimEdit]] = {}
         all_trim_edits: list[TrimEdit] = []
-        for idx, block in enumerate(doc.blocks):
+        for idx, block in items:
             if block.kind in PROSE_KINDS and block.paragraph is not None:
                 trimmed, edits = apply_rule_trim(
                     block.text,
@@ -54,13 +83,13 @@ class Pipeline:
                     aggression,
                     block.paragraph.protected,
                 )
-                prepared.append(split_paragraph(trimmed))
+                prepared[idx] = split_paragraph(trimmed)
                 trim_by_block[idx] = edits
                 all_trim_edits.extend(edits)
             else:
-                prepared.append(None)
+                prepared[idx] = None
 
-        has_prose = any(p is not None for p in prepared)
+        has_prose = any(p is not None for p in prepared.values())
         controller: Controller | None = None
         if has_prose:
             try:
@@ -80,12 +109,15 @@ class Pipeline:
         final_blocks: list[Block] = []
         para_reports: list[ParagraphReport] = []
         specificity_warnings: list[str] = []
-        for idx, block in enumerate(doc.blocks):
-            para = prepared[idx]
+        for idx, block in items:
+            para = prepared.get(idx)
             if para is None or controller is None:
                 final_blocks.append(block)
                 continue
-            outcome = controller.process_paragraph(idx, para, block_kind=block.kind)
+            outcome = controller.process_paragraph(
+                idx, para, block_kind=block.kind,
+                extra_feedback=tuple(doc_feedback.get(idx, ())),
+            )
             final_blocks.append(Block(
                 kind=block.kind,
                 text=outcome.final,
@@ -119,6 +151,7 @@ class Pipeline:
             paragraphs=para_reports,
             trim_edits=all_trim_edits,
             specificity_warnings=specificity_warnings,
+            document_notes=doc_notes,
             meta={
                 "model": self.deps.model,
                 "rounds_total": sum(p.rounds for p in para_reports),
