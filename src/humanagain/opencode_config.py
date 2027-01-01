@@ -1,9 +1,10 @@
 import json
 import os
 import re
+import subprocess
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any, Callable, Mapping
 
 
 class OpenCodeConfigError(ValueError):
@@ -185,3 +186,45 @@ def resolve_opencode_model(
     if not api_key:
         raise OpenCodeConfigError(f"apiKey not found for provider {pid} (config/env/auth.json)")
     return ResolvedModel(provider=pid, model=model_id, base_url=base_url, api_key=api_key)
+
+
+def _opencode_api_get(path: str) -> Any:
+    try:
+        res = subprocess.run(
+            ["opencode", "api", "get", path],
+            capture_output=True,
+            text=True,
+            timeout=8,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if res.returncode != 0 or not res.stdout.strip():
+        return None
+    try:
+        return json.loads(res.stdout)
+    except ValueError:
+        return None
+
+
+def active_opencode_model_spec(
+    env: Mapping[str, str] | None = None,
+    api_get: Callable[[str], Any] | None = None,
+) -> str | None:
+    env = os.environ if env is None else env
+    sid = env.get("OPENCODE_SESSION_ID")
+    if not sid:
+        return None
+    getter = _opencode_api_get if api_get is None else api_get
+    data = getter("/api/session")
+    sessions = data.get("data") if isinstance(data, dict) else data
+    if not isinstance(sessions, list):
+        return None
+    for session in sessions:
+        if not isinstance(session, dict) or session.get("id") != sid:
+            continue
+        model = session.get("model") or {}
+        pid = model.get("providerID")
+        mid = model.get("id")
+        if isinstance(pid, str) and pid and isinstance(mid, str) and mid:
+            return f"{pid}/{mid}"
+    return None

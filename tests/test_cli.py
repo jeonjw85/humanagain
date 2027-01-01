@@ -57,12 +57,56 @@ def test_cli_rewrite_reports_embedding_error_cleanly(tmp_path, capsys, monkeypat
 
 def test_rewrite_cli_missing_env_returns_1(tmp_path, capsys, monkeypatch):
     from tests.factories import write_profile
-    for var in ("HUMANAGAIN_LLM_BASE_URL", "HUMANAGAIN_LLM_API_KEY", "HUMANAGAIN_LLM_MODEL"):
+    for var in (
+        "HUMANAGAIN_LLM_BASE_URL", "HUMANAGAIN_LLM_API_KEY", "HUMANAGAIN_LLM_MODEL",
+        "OPENCODE_SESSION_ID",
+    ):
         monkeypatch.delenv(var, raising=False)
     write_profile(tmp_path / "profile")
     (tmp_path / "draft.md").write_text("x", encoding="utf-8")
     rc = main(["rewrite", str(tmp_path / "draft.md"), "--profile", str(tmp_path / "profile")])
     assert rc == 1 and capsys.readouterr().err
+
+
+def test_rewrite_cli_review_and_report_md(tmp_path, monkeypatch, capsys):
+    from tests.factories import write_profile
+    import humanagain.cli as cli
+    from humanagain.report import ParagraphReport, Report
+
+    write_profile(tmp_path / "profile")
+    (tmp_path / "draft.md").write_text("또한 초안이다.", encoding="utf-8")
+
+    class FakePipeline:
+        def rewrite_text(self, text):
+            pr = ParagraphReport(
+                block_index=0, kind="paragraph", original="또한 초안이다.", final="초안이다.", rounds=1,
+                passed=True, score=1.0, rolled_back=False, remaining_findings=[], trim_edits=[],
+            )
+            return Report(
+                profile="test", language="ko", mode="rewrite", config={},
+                original="또한 초안이다.", final="초안이다.", paragraphs=[pr], trim_edits=[],
+                specificity_warnings=[], meta={"model": "m", "rounds_total": 1},
+            )
+
+    monkeypatch.setattr(cli, "build_pipeline_from_env", lambda profile, config, model=None: FakePipeline())
+    out = tmp_path / "should-not-exist.md"
+    rc = cli.main([
+        "rewrite", str(tmp_path / "draft.md"), "--profile", str(tmp_path / "profile"),
+        "--review", "--out", str(out),
+    ])
+    assert rc == 0
+    assert not out.exists()
+    printed = capsys.readouterr().out
+    assert "humanagain 리포트" in printed and "- 또한" in printed
+
+    report_md = tmp_path / "report.md"
+    rc2 = cli.main([
+        "rewrite", str(tmp_path / "draft.md"), "--profile", str(tmp_path / "profile"),
+        "--out", str(tmp_path / "out.md"), "--report-md", str(report_md),
+    ])
+    assert rc2 == 0
+    assert "humanagain 리포트" in report_md.read_text(encoding="utf-8")
+    assert (tmp_path / "out.md").read_text(encoding="utf-8").strip() == "초안이다."
 
 
 def test_rewrite_cli_passes_model_spec(tmp_path, monkeypatch, capsys):

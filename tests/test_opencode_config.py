@@ -5,6 +5,7 @@ import pytest
 
 from humanagain.opencode_config import (
     OpenCodeConfigError,
+    active_opencode_model_spec,
     resolve_opencode_model,
     strip_jsonc,
 )
@@ -118,3 +119,24 @@ def test_missing_provider_or_model_errors(tmp_path):
         resolve_opencode_model("p/nope", cwd=tmp_path, home=home, env={})
     with pytest.raises(OpenCodeConfigError):
         resolve_opencode_model("no-slash", cwd=tmp_path, home=home, env={})
+
+
+def test_active_opencode_model_spec_from_session():
+    sessions = {"data": [
+        {"id": "other", "model": {"providerID": "p", "id": "m"}},
+        {"id": "ses_cur", "model": {"providerID": "lithos", "id": "deepseek-ai/model-x"}},
+    ]}
+    spec = active_opencode_model_spec(
+        env={"OPENCODE_SESSION_ID": "ses_cur"},
+        api_get=lambda path: sessions if path == "/api/session" else None,
+    )
+    assert spec == "lithos/deepseek-ai/model-x"
+    assert active_opencode_model_spec(env={}, api_get=lambda path: sessions) is None
+    assert active_opencode_model_spec(
+        env={"OPENCODE_SESSION_ID": "missing"},
+        api_get=lambda path: sessions,
+    ) is None
+    assert active_opencode_model_spec(
+        env={"OPENCODE_SESSION_ID": "ses_cur"},
+        api_get=lambda path: None,
+    ) is None

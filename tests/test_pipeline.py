@@ -96,6 +96,32 @@ def test_build_pipeline_from_env_wires_optional_judge(tmp_path, monkeypatch):
     assert pipe.deps.judge is not None
 
 
+def test_build_pipeline_from_env_falls_back_to_active_opencode_model(tmp_path, monkeypatch):
+    import humanagain.pipeline as pl
+    from humanagain.controller import RewriteConfig
+    from humanagain.opencode_config import ResolvedModel
+    from humanagain.providers import OpenAICompatibleProvider, ProviderError
+
+    write_profile(tmp_path)
+    profile = load_profile(tmp_path)
+    monkeypatch.setattr(pl, "embedder_from_env", lambda env=None: HashingEmbedding(dim=4))
+
+    def no_env_provider(env=None):
+        raise ProviderError("no env")
+
+    monkeypatch.setattr(pl, "provider_from_env", no_env_provider)
+    monkeypatch.setattr(pl, "active_opencode_model_spec", lambda: "lithos/deepseek-ai/DeepSeek-V4.1-Flash-ultra")
+    monkeypatch.setattr(
+        pl,
+        "resolve_opencode_model",
+        lambda spec: ResolvedModel("lithos", "deepseek-ai/DeepSeek-V4.1-Flash-ultra", "https://api.example/v1", "sk-x"),
+    )
+    pipe = pl.build_pipeline_from_env(profile, RewriteConfig())
+    assert pipe.deps.model == "deepseek-ai/DeepSeek-V4.1-Flash-ultra"
+    assert isinstance(pipe.deps.provider, OpenAICompatibleProvider)
+    assert pipe.deps.provider.model == "deepseek-ai/DeepSeek-V4.1-Flash-ultra"
+
+
 def test_build_pipeline_from_env_with_opencode_model(tmp_path, monkeypatch):
     import humanagain.pipeline as pl
     from humanagain.controller import RewriteConfig

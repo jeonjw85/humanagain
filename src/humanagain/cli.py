@@ -19,7 +19,7 @@ from humanagain.opencode_config import OpenCodeConfigError
 from humanagain.pipeline import build_pipeline_from_env, resolve_provider_and_model
 from humanagain.profile import LICENSES, ProfileError, load_profile, resolve_profile
 from humanagain.providers import ProviderError
-from humanagain.report import report_to_dict
+from humanagain.report import render_report_markdown, report_to_dict
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -33,9 +33,11 @@ def build_parser() -> argparse.ArgumentParser:
     rewrite.add_argument("--aggression", choices=("low", "medium", "high"), default=None)
     rewrite.add_argument("--candidates", type=int, default=1)
     rewrite.add_argument("--max-rounds", type=int, default=2)
-    rewrite.add_argument("--model", default=None, help="OpenCode provider/model spec, e.g. lithos/deepseek-ai/DeepSeek-V4.1-Flash-ultra")
+    rewrite.add_argument("--model", default=None, help="OpenCode provider/model spec, e.g. <provider>/<model-id>")
     rewrite.add_argument("--out")
     rewrite.add_argument("--report")
+    rewrite.add_argument("--report-md", default=None, help="Write a markdown report to this path")
+    rewrite.add_argument("--review", action="store_true", help="Print the markdown report and do not write --out")
 
     analyze = sub.add_parser("analyze", help="Analyze a profile corpus")
     analyze.add_argument("--profile", required=True)
@@ -85,15 +87,20 @@ def main(argv: list[str] | None = None) -> int:
         except (ProfileError, CorpusError, ProviderError, EmbeddingError, OpenCodeConfigError, OSError) as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 1
-        if args.out:
-            Path(args.out).write_text(report.final + "\n", encoding="utf-8")
+        if args.review:
+            print(render_report_markdown(report))
         else:
-            print(report.final)
+            if args.out:
+                Path(args.out).write_text(report.final + "\n", encoding="utf-8")
+            else:
+                print(report.final)
         if args.report:
             Path(args.report).write_text(
                 json.dumps(report_to_dict(report), ensure_ascii=False, indent=2),
                 encoding="utf-8",
             )
+        if args.report_md:
+            Path(args.report_md).write_text(render_report_markdown(report), encoding="utf-8")
         return 0
 
     if args.command == "analyze":

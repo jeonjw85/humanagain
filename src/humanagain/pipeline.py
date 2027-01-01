@@ -9,9 +9,14 @@ from humanagain.critic.learned import load_active_critic
 from humanagain.critic.rule import RuleCritic
 from humanagain.embeddings import EmbeddingProvider, embedder_from_env
 from humanagain.models import PROSE_KINDS, Block, Document, Paragraph
-from humanagain.opencode_config import resolve_opencode_model
+from humanagain.opencode_config import active_opencode_model_spec, resolve_opencode_model
 from humanagain.profile import Profile
-from humanagain.providers import LLMProvider, OpenAICompatibleProvider, provider_from_env
+from humanagain.providers import (
+    LLMProvider,
+    OpenAICompatibleProvider,
+    ProviderError,
+    provider_from_env,
+)
 from humanagain.report import ParagraphReport, Report
 from humanagain.retriever import ExemplarIndex, load_or_build_index
 from humanagain.rewriter import Rewriter
@@ -131,7 +136,17 @@ def resolve_provider_and_model(model: str | None = None) -> tuple[LLMProvider, s
             resolved.base_url, resolved.api_key, model=resolved.model
         )
         return provider, resolved.model
-    return provider_from_env(), os.environ.get("HUMANAGAIN_LLM_MODEL", "")
+    try:
+        return provider_from_env(), os.environ.get("HUMANAGAIN_LLM_MODEL", "")
+    except ProviderError:
+        spec = active_opencode_model_spec()
+        if not spec:
+            raise
+        resolved = resolve_opencode_model(spec)
+        provider = OpenAICompatibleProvider(
+            resolved.base_url, resolved.api_key, model=resolved.model
+        )
+        return provider, resolved.model
 
 
 def build_pipeline_from_env(
