@@ -88,6 +88,22 @@ def test_write_eval_set_roundtrip(tmp_path):
     assert load_eval_set(p) == samples
 
 
+def test_before_uses_same_block_granularity_as_pipeline(tmp_path):
+    from humanagain.controller import RewriteConfig
+    from humanagain.critic.rule import RuleCritic
+
+    write_profile(tmp_path, rules_yaml="thresholds:\n  connector_repeat_max: 1\n  sentence_len_stdev_min: 0.5\n")
+    profile = load_profile(tmp_path)
+    para = "짧다. 이 문장은 길고 자연스럽게 이어지며 다시 길어진다. 또한 끝."
+    ai_draft = para + "\n\n" + para
+    prov = FakeProvider([])
+    pipe = Pipeline(profile, PipelineDeps(provider=prov, embedder=HashingEmbedding(dim=16), model="m"), RewriteConfig())
+    m = evaluate_samples([EvalSample("s1", "h", ai_draft)], pipe, RuleCritic(profile))
+    assert m.rule_pass_rate_before == 1.0
+    assert m.rule_pass_rate_after == 1.0
+    assert prov.requests == []
+
+
 def test_prepare_evalset_cli(tmp_path, monkeypatch):
     import json
     import humanagain.cli as cli

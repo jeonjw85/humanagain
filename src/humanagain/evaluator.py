@@ -6,6 +6,7 @@ from typing import Any, Sequence
 from humanagain.corpus import load_corpus
 from humanagain.critic.faithfulness import check_faithfulness
 from humanagain.critic.rule import RuleCritic
+from humanagain.models import PROSE_KINDS
 from humanagain.pipeline import Pipeline
 from humanagain.profile import Profile
 from humanagain.providers import LLMProvider, LLMRequest
@@ -62,6 +63,14 @@ def write_eval_set(path: Path, samples: Sequence[EvalSample]) -> None:
             fh.write(json.dumps(row, ensure_ascii=False) + "\n")
 
 
+def _draft_passes(ai_draft: str, rule_critic: RuleCritic) -> bool:
+    doc = split_document(ai_draft)
+    prose = [b for b in doc.blocks if b.kind in PROSE_KINDS and b.paragraph is not None]
+    if not prose:
+        return True
+    return all(rule_critic.evaluate(b.paragraph, block_kind=b.kind).passed for b in prose)
+
+
 def evaluate_samples(
     samples: Sequence[EvalSample],
     pipeline: Pipeline,
@@ -76,7 +85,7 @@ def evaluate_samples(
 
     for s in samples:
         draft_para = split_paragraph(s.ai_draft)
-        passed_before = rule_critic.evaluate(draft_para).passed
+        passed_before = _draft_passes(s.ai_draft, rule_critic)
         report = pipeline.rewrite_text(s.ai_draft)
         passed_after = all(p.passed for p in report.paragraphs) if report.paragraphs else True
         faithful = (

@@ -27,3 +27,4 @@ def test_ko_techblog_profile_loads():
     assert p.name == "ko-techblog" and p.language == "ko" and p.register == "explainer"
     assert p.sources[0].license == "licensed"
     assert p.cutoff == date(2021, 12, 31)
+    assert p.rules.thresholds.bullet_symmetry_cv_max == 0.08
