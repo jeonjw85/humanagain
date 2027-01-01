@@ -62,6 +62,20 @@ def test_middle_dot_and_short_sentence_run_findings(tmp_path):
     assert not any(f.type == "short_sentence_run" for f in r3.findings)
 
 
+def test_english_register_thresholds(tmp_path):
+    write_profile(tmp_path, language="en", rules_yaml="""
+thresholds:
+  contraction_ratio_min: 0.1
+  passive_ratio_max: 0.05
+  sentence_len_stdev_min: 0.5
+""")
+    c = RuleCritic(load_profile(tmp_path))
+    no_contractions = c.evaluate(split_paragraph("This is good. It is nice and the day is bright."))
+    assert any(f.type == "contraction_ratio" for f in no_contractions.findings)
+    passive = c.evaluate(split_paragraph("The code was written quickly. The result was reviewed by the team. It's fine."))
+    assert any(f.type == "passive_ratio" for f in passive.findings)
+
+
 def test_ending_mix_and_specificity_info(tmp_path):
     c = _critic(tmp_path)
     text = "이것은 좋습니다. 저것은 좋아요. 그것도 좋아요. 모두 좋습니다."

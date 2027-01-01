@@ -1,0 +1,9 @@
+name: ko-book
+language: ko
+register: book
+cutoff: 2021-12-31
+aggression: medium
+sources:
+  - path: "corpus/**/*"
+    license: own
+    years: [2005, 2021]

@@ -1,0 +1,3 @@
+thresholds:
+  ellipsis_max_count: 2
+  filler_ratio_max: 0.01

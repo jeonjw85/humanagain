@@ -1,0 +1,8 @@
+thresholds:
+  ellipsis_max_count: 2
+  filler_ratio_max: 0.01
+trim:
+  - pattern: "사실\\s+"
+    replacement: ""
+    aggression: medium
+    reason: "군더더기 부사 '사실'"

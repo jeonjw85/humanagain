@@ -1,0 +1,9 @@
+name: ko-business
+language: ko
+register: business
+cutoff: 2021-12-31
+aggression: low
+sources:
+  - path: "corpus/**/*"
+    license: own
+    years: [2010, 2021]

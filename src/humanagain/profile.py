@@ -11,7 +11,10 @@ from humanagain.models import Severity
 RULES_DIR = Path(__file__).resolve().parents[2] / "rules"
 LICENSES = ("own", "public-domain", "permissive", "licensed")
 AGGRESSIONS = ("low", "medium", "high")
-_OPTIONAL_THRESHOLDS = {"sentence_len_stdev_min", "filler_ratio_max", "hedge_ratio_max", "opener_diversity_min"}
+_OPTIONAL_THRESHOLDS = {
+    "sentence_len_stdev_min", "filler_ratio_max", "hedge_ratio_max", "opener_diversity_min",
+    "contraction_ratio_min", "passive_ratio_max",
+}
 _INT_THRESHOLDS = {
     "em_dash_max_count", "ellipsis_max_count", "connector_repeat_max", "tricolon_max_count",
     "ending_mix_min_each", "middle_dot_max_count", "short_sentence_run_max",
@@ -60,6 +63,8 @@ class Thresholds:
     ending_mix_min_each: int = 2
     middle_dot_max_count: int = 0
     short_sentence_run_max: int = 3
+    contraction_ratio_min: float | None = None
+    passive_ratio_max: float | None = None
 
 
 @dataclass(frozen=True)

@@ -12,6 +12,11 @@ _ELLIPSIS_RE = re.compile(r"…|\.\.\.")
 _TRICOLON_RE = re.compile(
     r"[가-힣A-Za-z]+,\s*[가-힣A-Za-z]+,\s*(?:and\s+|그리고\s+)?[가-힣A-Za-z]+"
 )
+_CONTRACTION_RE = re.compile(r"\b\w+['’](?:s|t|re|ve|ll|d|m)\b", re.I)
+_PASSIVE_RE = re.compile(
+    r"\b(?:is|are|was|were|be|been|being)\s+(?:\w+ed|written|made|done|given|taken|seen|known|shown|built|sent|kept|found|held|left)\b",
+    re.I,
+)
 SHORT_SENTENCE_WORDS = 4
 
 
@@ -33,6 +38,10 @@ class ParagraphMetrics:
     ending_styles: dict[str, int]
     middle_dot_count: int = 0
     short_sentence_run: int = 0
+    contraction_count: int = 0
+    contraction_ratio: float = 0.0
+    passive_count: int = 0
+    passive_ratio: float = 0.0
 
 
 def count_matches(patterns: Sequence[str], text: str) -> int:
@@ -108,6 +117,11 @@ def compute_metrics(
         else:
             current_run = 0
 
+    contraction_count = len(_CONTRACTION_RE.findall(text))
+    passive_count = len(_PASSIVE_RE.findall(text))
+    contraction_ratio = contraction_count / max(1, word_count)
+    passive_ratio = passive_count / max(1, sentence_count)
+
     return ParagraphMetrics(
         sentence_count=sentence_count,
         word_count=word_count,
@@ -125,4 +139,8 @@ def compute_metrics(
         ending_styles=ending_styles,
         middle_dot_count=middle_dot_count,
         short_sentence_run=short_sentence_run,
+        contraction_count=contraction_count,
+        contraction_ratio=contraction_ratio,
+        passive_count=passive_count,
+        passive_ratio=passive_ratio,
     )

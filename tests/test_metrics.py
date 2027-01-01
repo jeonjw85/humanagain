@@ -47,3 +47,10 @@ def test_middle_dot_and_short_sentence_run_metrics():
     assert m.middle_dot_count == 2
     m2 = compute_metrics(split_paragraph("좋다. 빠르다. 쉽다. 좋다. 이 문장은 길고 자연스럽게 이어진다."), "ko", rules)
     assert m2.short_sentence_run == 4
+
+
+def test_english_register_metrics():
+    rules = load_base_rules("en")
+    m = compute_metrics(split_paragraph("It's good, isn't it? The code was written quickly."), "en", rules)
+    assert m.contraction_count == 2 and m.contraction_ratio > 0
+    assert m.passive_count == 1 and m.passive_ratio > 0

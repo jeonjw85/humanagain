@@ -38,3 +38,13 @@ def test_ko_note_profile_loads():
     assert p.name == "ko-note" and p.language == "ko" and p.register == "note"
     assert list(p.rules.endings) == ["음", "함", "됨", "임"]
     assert any("습니다" in b.pattern for b in p.rules.banned)
+
+
+def test_extra_profile_skeletons_load():
+    book = load_profile(ROOT / "profiles" / "ko-book")
+    assert book.name == "ko-book" and book.register == "book"
+    business = load_profile(ROOT / "profiles" / "ko-business")
+    assert business.name == "ko-business" and business.register == "business"
+    assert business.aggression == "low"
+    en_note = load_profile(ROOT / "profiles" / "en-note")
+    assert en_note.name == "en-note" and en_note.language == "en" and en_note.register == "note"

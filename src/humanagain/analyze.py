@@ -83,6 +83,8 @@ def compute_style(docs: Sequence[CorpusDoc], language: str, rules: RulePack) -> 
         "filler_ratio": _dist([m.filler_ratio for m in per_para], ("mean", "p90")),
         "hedge_ratio": _dist([m.hedge_ratio for m in per_para], ("mean", "p90")),
         "opener_diversity": _dist([m.opener_diversity for m in per_para], ("mean", "p10")),
+        "contraction_ratio": _dist([m.contraction_ratio for m in per_para], ("mean", "p10", "p90")),
+        "passive_ratio": _dist([m.passive_ratio for m in per_para], ("mean", "p90")),
         "punctuation_per_1000_chars": {
             "em_dash": (sum(m.em_dash_count for m in per_para) / char_total * 1000.0) if char_total else 0.0,
             "ellipsis": (sum(m.ellipsis_count for m in per_para) / char_total * 1000.0) if char_total else 0.0,

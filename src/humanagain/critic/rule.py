@@ -26,6 +26,13 @@ class RuleCritic:
                 return v
         return default
 
+    def _effective_optional(self, explicit: float | None, style_key: str) -> float | None:
+        if explicit is not None:
+            return float(explicit)
+        if self.profile.style is not None:
+            return self.profile.style.get_path(style_key)
+        return None
+
     def evaluate(
         self,
         paragraph: Paragraph,
@@ -117,6 +124,40 @@ class RuleCritic:
             )))
         else:
             checks.append((True, None))
+
+        if language == "en":
+            contraction_min = self._effective_optional(
+                th.contraction_ratio_min, "contraction_ratio.p10"
+            )
+            if contraction_min is not None:
+                if metrics.contraction_ratio < contraction_min:
+                    checks.append((False, Finding(
+                        type="contraction_ratio",
+                        message=f"축약형이 적습니다 (비율 {metrics.contraction_ratio:.3f} < {contraction_min:.3f})",
+                        severity="soft",
+                        hint="축약형을 자연스럽게 사용하세요",
+                        metric="contraction_ratio",
+                        observed=metrics.contraction_ratio,
+                        expected=(contraction_min, None),
+                    )))
+                else:
+                    checks.append((True, None))
+            passive_max = self._effective_optional(
+                th.passive_ratio_max, "passive_ratio.p90"
+            )
+            if passive_max is not None:
+                if metrics.passive_ratio > passive_max:
+                    checks.append((False, Finding(
+                        type="passive_ratio",
+                        message=f"수동태가 많습니다 (비율 {metrics.passive_ratio:.3f} > {passive_max:.3f})",
+                        severity="soft",
+                        hint="능동태로 바꾸세요",
+                        metric="passive_ratio",
+                        observed=metrics.passive_ratio,
+                        expected=(None, passive_max),
+                    )))
+                else:
+                    checks.append((True, None))
 
         if block_kind == "paragraph":
             if metrics.sentence_len_stdev < stdev_min:
