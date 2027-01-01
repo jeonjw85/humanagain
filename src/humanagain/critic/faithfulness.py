@@ -7,7 +7,7 @@ from humanagain.models import Finding, Paragraph
 from humanagain.providers import LLMProvider, LLMRequest, ProviderError
 from humanagain.splitter import extract_protected
 
-NEGATION_PATTERN = r"않|없|못|아니|\bnot\b|\bnever\b|\bno\b|\bwithout\b|n't"
+NEGATION_PATTERN = r"않|없|못|아니|\bnot\b(?!\s+(?:just|only)\b)|\bnever\b|\bno\b|\bwithout\b|n't"
 _NEG_RE = re.compile(NEGATION_PATTERN)
 
 _JUDGE_SYSTEM = (

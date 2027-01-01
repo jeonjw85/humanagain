@@ -25,6 +25,14 @@ def test_negation_drift_fails_ko_and_en():
     assert any(f.type == "negation_drift" for f in r2.findings)
 
 
+def test_additive_not_just_is_not_a_negation_cue():
+    orig = split_paragraph("It is not just a hobby, but a way to reflect.")
+    rev = "It is more than a hobby; it is a way to reflect."
+    assert check_faithfulness(orig, rev).passed
+    orig2 = split_paragraph("It is not only fast but also cheap.")
+    assert check_faithfulness(orig2, "It is fast and cheap.").passed
+
+
 def test_empty_revision_fails():
     r = check_faithfulness(split_paragraph("숫자 42가 있다."), "")
     assert not r.passed

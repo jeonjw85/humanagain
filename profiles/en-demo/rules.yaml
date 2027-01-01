@@ -1,0 +1,4 @@
+thresholds:
+  ellipsis_max_count: 4
+  filler_ratio_max: 0.01
+  bullet_symmetry_cv_max: 0.08

@@ -4,7 +4,7 @@
 
 <p align="center">
   <img alt="python" src="https://img.shields.io/badge/python-3.12%2B-3776AB?logo=python&logoColor=white">
-  <img alt="tests" src="https://img.shields.io/badge/tests-135%20passed-brightgreen">
+  <img alt="tests" src="https://img.shields.io/badge/tests-137%20passed-brightgreen">
   <img alt="status" src="https://img.shields.io/badge/status-v0.1-blue">
   <img alt="license" src="https://img.shields.io/badge/license-MIT-green">
 </p>
@@ -17,20 +17,20 @@ It is not a single prompt. A draft goes through splitting, rule-based trimming, 
 
 ## See it
 
-Reproducible with the public demo profile `profiles/ko-demo` (five public-domain Korean short stories included in this repository).
+Reproducible with the public demo profile `profiles/en-demo` (four public-domain English short stories and essays included in this repository).
 
 **Input**
 
-> 결론적으로, 오래된 책을 읽는 것은 매우 의미 있는 일입니다. 우리는 흔히 새로운 정보가 더 가치 있다고 생각하지만, 오래된 이야기 속에는 시대를 넘어 변하지 않는 인간의 모습이 담겨 있습니다. 1936년에 발표된 소설은 오늘날에도 여전히 많은 독자에게 감동을 줍니다. 또한, 고전을 읽으면 당시의 언어와 문화를 이해할 수 있습니다. 요약하면, 오래된 책을 읽는 것은 단순한 취미가 아니라 우리 자신을 돌아보는 시간입니다.
+> In conclusion, reading old books is very meaningful. We often assume that newer information is more valuable, but it is worth noting that old stories contain timeless insights into human nature. For example, a novel published in 1936 still moves readers today. Moreover, classics help us understand the language and culture of their time. In summary, reading old books is not just a hobby, but a way to reflect on ourselves.
 
-**Output** (`profiles/ko-demo`, `--candidates 2`)
+**Output** (`profiles/en-demo`, `--candidates 2`)
 
-> 오래된 책을 읽는 것은 의미 있는 일입니다. 우리는 흔히 새로운 정보가 더 가치 있다고 생각하지만, 오래된 이야기 속에는 시대를 넘어 변하지 않는 인간의 모습이 담겨 있습니다. 1936년에 발표된 소설은 오늘날에도 여전히 많은 독자에게 감동을 줍니다. 또한 고전을 읽으면 당시의 언어와 문화를 이해할 수 있습니다. 그렇기에 오래된 책을 읽는 것은 단순한 취미가 아니라 우리 자신을 돌아보는 시간입니다.
+> To conclude, the reading of old books is meaningful. We often assume that newer information is more valuable, yet old stories contain timeless insights into human nature, and a novel published in 1936 still moves readers today. Classics, moreover, help us understand the language and culture of their time. Such reading is more than a hobby: it is a way to reflect on ourselves.
 
-- 2/2 blocks passed, 0 rollbacks, 1 round
-- trim removed `매우` and `결론적으로,`
-- `요약하면` removed, `~하는 것이 중요합니다` rewritten
-- `1936년` preserved, 234 exemplars retrieved
+- 2/2 blocks passed, 0 rollbacks, 2 rounds
+- trim removed `very`
+- `it is worth noting` and `not just ... but` rewritten
+- `1936` preserved, 148 exemplars retrieved
 
 ## Features
 
@@ -79,10 +79,10 @@ Option B, explicit OpenCode provider spec:
 ### 3. Try the included demo
 
 ```bash
-uv run humanagain analyze --profile profiles/ko-demo
+uv run humanagain analyze --profile profiles/en-demo
 
 uv run humanagain rewrite draft.md \
-  --profile profiles/ko-demo \
+  --profile profiles/en-demo \
   --candidates 2 \
   --out out.md \
   --report report.json
@@ -98,7 +98,7 @@ uv run humanagain ingest --profile profiles/ko-blog --source https://blog.exampl
 uv run humanagain analyze --profile profiles/ko-blog
 ```
 
-Corpus files are gitignored except for the public demo profile. Declare a `license` per source in `profile.yaml`: `own`, `public-domain`, `permissive`, or `licensed`.
+Corpus files are gitignored except for the public demo profiles (`en-demo`, `ko-demo`). Declare a `license` per source in `profile.yaml`: `own`, `public-domain`, `permissive`, or `licensed`.
 
 Without a corpus, rewriting still works using rules and generic defaults, but profile statistics and exemplar retrieval are skipped.
 
@@ -138,6 +138,7 @@ Optional profile key `faithfulness_judge: true` always enables the LLM faithfuln
 
 | Profile | Language | Register | Corpus |
 |---|---|---|---|
+| `en-demo` | English | classic fiction | 4 public-domain stories and essays included |
 | `ko-demo` | Korean | classic fiction | 5 public-domain stories included |
 | `ko-blog` | Korean | personal essay | skeleton, add your own |
 | `en-blog` | English | personal essay | skeleton, add your own |

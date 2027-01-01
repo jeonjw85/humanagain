@@ -4,7 +4,7 @@
 
 <p align="center">
   <img alt="python" src="https://img.shields.io/badge/python-3.12%2B-3776AB?logo=python&logoColor=white">
-  <img alt="tests" src="https://img.shields.io/badge/tests-135%20passed-brightgreen">
+  <img alt="tests" src="https://img.shields.io/badge/tests-137%20passed-brightgreen">
   <img alt="status" src="https://img.shields.io/badge/status-v0.1-blue">
   <img alt="license" src="https://img.shields.io/badge/license-MIT-green">
 </p>
@@ -195,6 +195,7 @@ sources:
 | 프로파일 | 언어 | 레지스터 | 코퍼스 |
 |---|---|---|---|
 | `ko-demo` | 한국어 | 고전 소설 | public-domain 5편, 저장소 포함 |
+| `en-demo` | 영어 | 고전 소설 | public-domain 4편, 저장소 포함 |
 | `ko-blog` | 한국어 | 개인 에세이 | 스켈레톤, 직접 추가 |
 | `en-blog` | 영어 | 개인 에세이 | 스켈레톤, 직접 추가 |
 | `ko-note` | 한국어 | 메모(음슴체) | 스켈레톤, 직접 추가 |

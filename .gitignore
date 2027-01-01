@@ -7,6 +7,8 @@ profiles/*/corpus/*
 !profiles/*/corpus/.gitkeep
 !profiles/ko-demo/corpus/
 !profiles/ko-demo/corpus/**
+!profiles/en-demo/corpus/
+!profiles/en-demo/corpus/**
 profiles/*/style.json
 profiles/*/exemplars.idx
 profiles/*/exemplars.meta.json

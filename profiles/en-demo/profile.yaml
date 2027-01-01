@@ -1,0 +1,9 @@
+name: en-demo
+language: en
+register: classic-fiction
+cutoff: 2021-12-31
+aggression: medium
+sources:
+  - path: "corpus/**/*"
+    license: public-domain
+    years: [1700, 1920]
