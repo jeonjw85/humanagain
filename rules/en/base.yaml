@@ -1,0 +1,44 @@
+banned:
+  - pattern: "\\bdelve\\b"
+    hint: "구체 동사로 바꾸기"
+    severity: hard
+    max_count: 0
+  - pattern: "\\btapestry\\b"
+    hint: "삭제 또는 구체 명사로"
+    severity: hard
+    max_count: 0
+  - pattern: "\\bnot just [^,.]+, but\\b"
+    hint: "직접 문장으로"
+    severity: soft
+    max_count: 0
+  - pattern: "\\bit is worth noting\\b"
+    hint: "삭제"
+    severity: soft
+    max_count: 0
+fillers: ["\\bvery\\b", "\\breally\\b", "\\bactually\\b", "\\bbasically\\b"]
+hedges: ["\\bperhaps\\b", "\\bsomewhat\\b", "\\barguably\\b"]
+connectors: ["\\bmoreover\\b", "\\bfurthermore\\b", "\\badditionally\\b", "\\bhowever\\b"]
+endings: []
+thresholds:
+  em_dash_max_count: 1
+  ellipsis_max_count: 1
+  connector_repeat_max: 2
+  bullet_symmetry_cv_max: 0.25
+  tricolon_max_count: 1
+trim:
+  - pattern: "\\bvery\\s+"
+    replacement: ""
+    aggression: low
+    reason: "filler 'very'"
+  - pattern: "\\bIn order to\\b"
+    replacement: "To"
+    aggression: low
+    reason: "wordy 'In order to'"
+  - pattern: "\\bIt is worth noting that\\s+"
+    replacement: ""
+    aggression: medium
+    reason: "formulaic 'It is worth noting'"
+  - pattern: "\\bAt the end of the day,\\s*"
+    replacement: ""
+    aggression: medium
+    reason: "cliche transition"

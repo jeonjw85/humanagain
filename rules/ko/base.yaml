@@ -1,0 +1,40 @@
+banned:
+  - pattern: "결론적으로"
+    hint: "삭제하거나 구체 접속으로"
+    severity: hard
+    max_count: 0
+  - pattern: "요약하면"
+    hint: "삭제"
+    severity: hard
+    max_count: 0
+  - pattern: "~?하는 것이 중요합니다"
+    hint: "직접 주장으로 바꾸기"
+    severity: soft
+    max_count: 0
+fillers: ["매우", "정말", "사실", "기본적으로", "어찌 보면"]
+hedges: ["어쩌면", "다소", "아마도"]
+connectors: ["또한", "따라서", "그러므로", "게다가", "뿐만 아니라"]
+endings: ["니다", "해요", "아요", "어요", "한다", "이다", "는다"]
+thresholds:
+  em_dash_max_count: 1
+  ellipsis_max_count: 1
+  connector_repeat_max: 2
+  bullet_symmetry_cv_max: 0.25
+  tricolon_max_count: 1
+trim:
+  - pattern: "매우\\s+"
+    replacement: ""
+    aggression: low
+    reason: "군더더기 부사 '매우'"
+  - pattern: "정말\\s+"
+    replacement: ""
+    aggression: low
+    reason: "군더더기 부사 '정말'"
+  - pattern: "결론적으로,?\\s*"
+    replacement: ""
+    aggression: low
+    reason: "상투적 도입 '결론적으로'"
+  - pattern: "또한\\s+"
+    replacement: ""
+    aggression: high
+    reason: "접속사 군더더기 '또한'"
