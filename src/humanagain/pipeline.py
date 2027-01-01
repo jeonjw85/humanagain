@@ -1,10 +1,11 @@
 import os
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 
 from humanagain.controller import Controller, RewriteConfig
 from humanagain.corpus import CorpusError
 from humanagain.critic.base import Critic
 from humanagain.critic.faithfulness import FaithfulnessJudge
+from humanagain.critic.learned import load_active_critic
 from humanagain.critic.rule import RuleCritic
 from humanagain.embeddings import EmbeddingProvider, embedder_from_env
 from humanagain.models import PROSE_KINDS, Block, Document, Paragraph
@@ -126,4 +127,13 @@ def build_pipeline_from_env(profile: Profile, config: RewriteConfig) -> Pipeline
     provider = provider_from_env()
     embedder = embedder_from_env()
     model = os.environ.get("HUMANAGAIN_LLM_MODEL", "")
-    return Pipeline(profile, PipelineDeps(provider=provider, embedder=embedder, model=model), config)
+    learned = load_active_critic(profile, embedder)
+    if learned is not None:
+        config = replace(config, use_learned=True)
+    deps = PipelineDeps(
+        provider=provider,
+        embedder=embedder,
+        model=model,
+        learned_critic=learned,
+    )
+    return Pipeline(profile, deps, config)
