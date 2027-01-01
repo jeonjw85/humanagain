@@ -1,0 +1,22 @@
+from datetime import date
+from pathlib import Path
+
+from humanagain.profile import load_profile
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_ko_blog_profile_loads():
+    p = load_profile(ROOT / "profiles" / "ko-blog")
+    assert p.name == "ko-blog" and p.language == "ko" and p.register == "personal-essay"
+    assert p.cutoff == date(2021, 12, 31) and p.aggression == "medium"
+    assert p.sources[0].license == "own"
+    assert p.rules.thresholds.filler_ratio_max == 0.015
+    assert any(t.pattern == "사실\\s+" for t in p.rules.trim)
+
+
+def test_en_blog_profile_loads():
+    p = load_profile(ROOT / "profiles" / "en-blog")
+    assert p.name == "en-blog" and p.language == "en"
+    assert any(t.pattern == "\\bactually\\s+" for t in p.rules.trim)
+    assert any("delve" in b.pattern for b in p.rules.banned)

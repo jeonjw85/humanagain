@@ -1,0 +1,9 @@
+name: en-blog
+language: en
+register: personal-essay
+cutoff: 2021-12-31
+aggression: medium
+sources:
+  - path: "corpus/**/*"
+    license: own
+    years: [2010, 2021]
